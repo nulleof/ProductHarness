@@ -1,0 +1,93 @@
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("ph_eval_suite", ROOT / "evals" / "suite.py")
+suite = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(suite)
+
+
+class EvaluationSuiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = suite.load_cases()
+        payload = ROOT / "payload"
+        files = {path.relative_to(payload).as_posix(): path.read_bytes()
+                 for path in payload.rglob("*") if path.is_file()}
+        files[suite.ph.LICENSE] = (ROOT / "LICENSE").read_bytes()
+        metadata = json.loads((ROOT / "release.json").read_bytes())
+        cls.release = suite.ph.Release(metadata["version"], "a" * 40, metadata["profiles"], files)
+
+    def test_inventory_and_unexecuted_baseline_are_explicit(self):
+        self.assertEqual(len(self.cases), 14)
+        case = self.cases["incomplete-idea"]
+        result = suite.result_template(case, self.release)
+        summary = suite.summarize(result, self.cases)
+        self.assertFalse(summary["comparable"])
+        self.assertEqual(summary["baseline"]["state"], "not-run")
+        self.assertNotIn("criteria", summary["baseline"])
+
+    def test_evidence_is_required_and_pair_deltas_use_real_reported_fields(self):
+        case = self.cases["incomplete-idea"]
+        result = suite.result_template(case, self.release)
+        baseline, harness = (result["arms"][name] for name in suite.ARMS)
+        for arm in (baseline, harness):
+            arm["state"] = "executed"
+            arm["settings"] = dict.fromkeys(suite.SETTINGS, "synthetic scoring test setting")
+            arm["evidence"] = ["scoring fixture"]
+            for row in arm["checks"].values():
+                row.update(verdict="pass", evidence="scoring fixture observation")
+        baseline["checks"]["focused_round"].update(verdict="fail")
+        harness["metrics"]["unnecessary_questions"] = 0
+        baseline["metrics"]["unnecessary_questions"] = 2
+        summary = suite.summarize(result, self.cases)
+        self.assertTrue(summary["comparable"])
+        self.assertTrue(summary["harness"]["outcome_complete"])
+        self.assertFalse(summary["baseline"]["outcome_complete"])
+        self.assertEqual(summary["delta_passed"], 1)
+        self.assertEqual(summary["metric_deltas"], {"unnecessary_questions": -2})
+        missing_evidence = copy.deepcopy(result)
+        missing_evidence["arms"]["harness"]["checks"]["focused_round"]["evidence"] = ""
+        with self.assertRaisesRegex(suite.ph.HarnessError, "verdict and evidence"):
+            suite.summarize(missing_evidence, self.cases)
+        harness["settings"]["model"] = "different synthetic setting"
+        self.assertFalse(suite.summarize(result, self.cases)["comparable"])
+
+    def test_prepared_pair_preserves_equivalent_user_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "pair"
+            suite.prepare(self.cases["preserve-staging"], self.release, target)
+            self.assertFalse((target / "baseline" / "AGENTS.md").exists())
+            self.assertTrue((target / "harness" / "AGENTS.md").exists())
+            for name in suite.ARMS:
+                arm = target / name
+                self.assertEqual((arm / "user.txt").read_bytes(), b"user working copy\n")
+                self.assertEqual(suite.ph.git(arm, "show", ":user.txt"), b"user staging\n")
+                self.assertEqual(suite.ph.git(arm, "diff", "--cached", "--name-only"), b"user.txt\n")
+            self.assertTrue((target / "prompt.txt").is_file())
+
+    def test_conflict_fixture_has_real_upgrade_and_reproducible_conflict_in_both_arms(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "pair"
+            suite.prepare(self.cases["update-conflict"], self.release, target)
+            source = target / "conflict-upstream"
+            commit = suite.ph.git(source, "rev-parse", "HEAD").decode().strip()
+            new = suite.ph.read_release(source, commit)
+            for name in suite.ARMS:
+                consumer = target / name / "consumer"
+                manifest_data = (consumer / suite.ph.MANIFEST).read_bytes()
+                old = suite.ph.installed_manifest(manifest_data)
+                self.assertGreater(suite.ph.version_key(new.version), suite.ph.version_key(old["version"]))
+                with self.assertRaisesRegex(suite.ph.HarnessError, "AGENTS.md: content differs"):
+                    suite.ph.check_baselines(consumer, old["files"])
+                self.assertIn(b"Keep project docs.", (consumer / "AGENTS.md").read_bytes())
+                self.assertIn(b"Project-owned", (consumer / "docs/PRODUCT.md").read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

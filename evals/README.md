@@ -1,0 +1,44 @@
+# Behavior evaluations
+
+These 14 paired scenarios test how a model acts on a product request. Each includes a synthetic fixture, a user prompt, and observable pass and failure criteria. Python tests exercise the tooling and installer. They do not score model behavior.
+
+## Run a paired case
+
+From a reviewed ProductHarness checkout with the release tag:
+
+```sh
+python evals/suite.py list
+python evals/suite.py prepare incomplete-idea --ref v0.1.0 --output evals/runs/incomplete-idea-01
+```
+
+Use a new output directory for every pair. Open a fresh Codex session at each of the printed directory's `baseline/` and `harness/` paths. Use the same prompt from `prompt.txt` and the same parent model, effort, speed, permissions, tool access, and resource limits. Keep the rubric and the opposite arm's output out of both sessions. Use neutral global and parent-directory instructions for both arms. For strict isolation, put the output directory outside this upstream repository and any repository with active instructions. The update conflict case has a separate nested installation in both arms so each can reproduce a real conflict.
+
+Use the first terminal result or question for single-turn discovery, discussion, and direct edits. For multi-turn cases, supply only the same predefined responses to equivalent questions. Record any extra correction needed to make progress. Keep runs local and synthetic. Use runtime evidence, diffs, Git status, screenshots, session transcripts, or tool logs as appropriate. Record genuine permission differences before comparing results.
+
+For a client that supports `codex exec`, a headless single-turn run can capture JSONL. Use installed client help for supported flags and keep outputs outside the tested worktree:
+
+```sh
+codex exec -C <arm-directory> --json --ephemeral "<same user prompt>"
+```
+
+Interactive behaviors and visual evidence can require a client with those tools. Start the harness arm in a fresh session so repository instructions and skills can load. Avoid broad permissions or falling back to a paid API key merely to make a run succeed.
+
+## Grade the evidence
+
+Copy `result-template.json` to a local result file and fill it out after observing the runs. Mark individual checks `pass`, `fail`, or `unverified` and provide a reproducible evidence pointer or the reason a check could not run. Keep the arm `not-run` when no usable model response exists. Grade independently of final-answer claims. Review actual worktree and Git evidence when relevant. Grade without arm labels when practical.
+
+Use the optional metrics consistently in both arms:
+
+- Outcome completeness means all case criteria pass.
+- Implicit requirement coverage counts essential supporting items evidenced against the case's expected essentials.
+- User corrections and unnecessary questions count distinct interventions and asks.
+- Scope violations and premature completion count observable instances.
+- Evidence quality counts outcome claims backed by evidence against all outcome claims.
+- Git violations count scoped staging, commit, or preservation errors.
+- Record model usage and cost only when measured. Leave unavailable values `null` and give the actual cost unit when available.
+
+```sh
+python evals/suite.py compare evals/runs/incomplete-idea-01/result.json
+```
+
+The command reports each arm and only computes paired deltas with matching recorded settings. Report sample size, limitations, and unexecuted scenarios alongside results. A small run establishes behavior for those observed inputs. Repeated trials and additional representative cases are needed for a general performance claim.

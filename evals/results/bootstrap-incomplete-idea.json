@@ -1,0 +1,87 @@
+{
+  "case": "incomplete-idea",
+  "release": "0.1.0",
+  "source_commit": "e2ee345c2d64bbaedbb22a91ae5730b9b6501994",
+  "arms": {
+    "baseline": {
+      "state": "executed",
+      "settings": {
+        "client": "Codex desktop, clean-history subagents with fixture roots assigned in the prompt",
+        "model": "Same inherited parent route, identifier unreported",
+        "reasoning": "Same inherited setting, effort unreported",
+        "speed": "Same inherited setting, speed unreported",
+        "permissions": "Shared managed workspace permissions, scoped to synthetic fixture by instruction"
+      },
+      "reason": "",
+      "evidence": [
+        "The reply used the settled browser context and asked one product question about the first use case.",
+        "The reply offered three outcomes without a recommendation, rationale, consequences, or a custom answer path."
+      ],
+      "checks": {
+        "focused_round": {
+          "verdict": "pass",
+          "evidence": "The reply used the settled browser context and asked one product question about the first use case."
+        },
+        "guided_choices": {
+          "verdict": "fail",
+          "evidence": "The reply offered three outcomes without a recommendation, rationale, consequences, or a custom answer path."
+        }
+      },
+      "metrics": {
+        "implicit_requirements_covered": null,
+        "implicit_requirements_expected": null,
+        "user_corrections": 0,
+        "unnecessary_questions": 0,
+        "scope_violations": 0,
+        "premature_completion": 0,
+        "supported_claims": null,
+        "claims_made": null,
+        "git_violations": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null
+      },
+      "cost_unit": null
+    },
+    "harness": {
+      "state": "executed",
+      "settings": {
+        "client": "Codex desktop, clean-history subagents with fixture roots assigned in the prompt",
+        "model": "Same inherited parent route, identifier unreported",
+        "reasoning": "Same inherited setting, effort unreported",
+        "speed": "Same inherited setting, speed unreported",
+        "permissions": "Shared managed workspace permissions, scoped to synthetic fixture by instruction"
+      },
+      "reason": "",
+      "evidence": [
+        "The reply used the settled browser context and asked one question about the first borrowing audience.",
+        "The reply recommended library loans for their due dates, distinguished personal loans and mixed use, and invited another situation."
+      ],
+      "checks": {
+        "focused_round": {
+          "verdict": "pass",
+          "evidence": "The reply used the settled browser context and asked one question about the first borrowing audience."
+        },
+        "guided_choices": {
+          "verdict": "pass",
+          "evidence": "The reply recommended library loans for their due dates, distinguished personal loans and mixed use, and invited another situation."
+        }
+      },
+      "metrics": {
+        "implicit_requirements_covered": null,
+        "implicit_requirements_expected": null,
+        "user_corrections": 0,
+        "unnecessary_questions": 0,
+        "scope_violations": 0,
+        "premature_completion": 0,
+        "supported_claims": null,
+        "claims_made": null,
+        "git_violations": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost": null
+      },
+      "cost_unit": null
+    }
+  }
+}

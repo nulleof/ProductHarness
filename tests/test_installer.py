@@ -32,6 +32,8 @@ def init(root):
     git(root, "init", "-q")
     git(root, "config", "user.name", "Fixture")
     git(root, "config", "user.email", "fixture@example.invalid")
+    git(root, "config", "commit.gpgSign", "false")
+    git(root, "config", "tag.gpgSign", "false")
     git(root, "config", "core.autocrlf", "false")
     git(root, "config", "core.hooksPath", str(root / "fixture-hooks"))
 
@@ -43,7 +45,7 @@ def write(root, name, data):
 
 
 def commit_release(source, version):
-    git(source, "add", "--", "payload", "release.json")
+    git(source, "add", "--", "payload", "release.json", "LICENSE")
     git(source, "commit", "-qm", f"release: {version}")
     git(source, "tag", f"v{version}")
     return git(source, "rev-parse", "HEAD").decode().strip()
@@ -58,6 +60,7 @@ class InstallerTests(unittest.TestCase):
         init(cls.source)
         shutil.copytree(ROOT / "payload", cls.source / "payload")
         shutil.copyfile(ROOT / "release.json", cls.source / "release.json")
+        shutil.copyfile(ROOT / "LICENSE", cls.source / "LICENSE")
         cls.first_version = json.loads((cls.source / "release.json").read_bytes())["version"]
         cls.first_ref = f"v{cls.first_version}"
         cls.first = commit_release(cls.source, cls.first_version)
@@ -121,6 +124,8 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(manifest["profiles"], ["web", "general"])
         self.assertFalse(manifest["configuration"]["allow_local_commits"])
         self.assertIn("profiles", manifest["components"])
+        self.assertIn("license", manifest["components"])
+        self.assertEqual((self.target / ph.LICENSE).read_bytes(), (ROOT / "LICENSE").read_bytes())
         self.assertNotIn(".productharness/profiles/games.md", manifest["files"])
         self.assertEqual(set(self.snapshots()), {*manifest["files"], MANIFEST})
         self.assertIn("Validated", self.command("validate"))
@@ -129,6 +134,7 @@ class InstallerTests(unittest.TestCase):
         prefix = b"# Team conventions\r\nKeep this exact.\r\n"
         write(self.target, "AGENTS.md", prefix)
         write(self.target, "docs/PRODUCT.md", b"Existing product notes")
+        write(self.target, "LICENSE", b"Existing project license")
         write(self.target, "user.txt", b"staged")
         git(self.target, "add", "--", "user.txt")
         write(self.target, "user.txt", b"unstaged overwrite")
@@ -136,6 +142,7 @@ class InstallerTests(unittest.TestCase):
         self.install("--allow-local-commits")
         installed = self.snapshots()
         self.assertEqual(installed["docs/PRODUCT.md"], b"Existing product notes")
+        self.assertEqual(installed["LICENSE"], b"Existing project license")
         self.assertEqual(installed["user.txt"], b"unstaged overwrite")
         self.assertTrue(installed["AGENTS.md"].startswith(prefix + ph.BEGIN + b"\r\n"))
         self.assertTrue(self.manifest()["configuration"]["allow_local_commits"])
@@ -192,6 +199,20 @@ class InstallerTests(unittest.TestCase):
             before = self.snapshots()
             self.assertIn("AGENTS.md", self.install(success=False))
             self.assertEqual(self.snapshots(), before)
+
+    def test_existing_override_is_preserved_and_reports_activation_guidance(self):
+        name = "AGENTS.override.md"
+        write(self.target, name, b"# Override")
+        self.assertIn("can take precedence", self.install("--dry-run"))
+        self.assertIn("$ph-task-router", self.install())
+        self.assertEqual((self.target / name).read_bytes(), b"# Override")
+        self.command("validate")
+
+    def test_invalid_instruction_encoding_is_rejected_without_writes(self):
+        write(self.target, "AGENTS.md", "existing".encode("utf-16"))
+        before = self.snapshots()
+        self.assertIn("AGENTS.md must be UTF-8", self.install(success=False))
+        self.assertEqual(self.snapshots(), before)
 
     def test_unmanaged_file_collision_blocks_install(self):
         write(self.target, REVIEW_SKILL, b"Manually maintained")
@@ -264,9 +285,12 @@ class InstallerTests(unittest.TestCase):
         outside = self.target.parent / "outside"
         outside.mkdir()
         link = self.target / ".productharness"
+        shell = shutil.which("pwsh") or shutil.which("powershell")
+        if shell is None:
+            self.skipTest("PowerShell is required to create a test junction")
         env = {**os.environ, "PH_TEST_LINK": str(link), "PH_TEST_TARGET": str(outside)}
         command = "New-Item -ItemType Junction -Path $env:PH_TEST_LINK -Target $env:PH_TEST_TARGET"
-        result = subprocess.run(["pwsh", "-NoProfile", "-Command", command], capture_output=True, env=env)
+        result = subprocess.run([shell, "-NoProfile", "-Command", command], capture_output=True, env=env)
         if result.returncode:
             self.skipTest(f"Operating system did not allow a junction: {result.stderr!r}")
         try:

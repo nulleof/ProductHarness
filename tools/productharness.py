@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 
 SOURCE = Path(__file__).resolve().parents[1]
 MANIFEST = ".productharness/manifest.json"
+LICENSE = ".productharness/LICENSE"
 LOCK = ".productharness-install.lock"
 BEGIN = b"<!-- ProductHarness:begin -->"
 END = b"<!-- ProductHarness:end -->"
@@ -28,7 +29,7 @@ COMMIT = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 SLUG = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
 MANAGED_PATH = re.compile(
     rf"AGENTS\.md|\.agents/skills/ph-{SLUG}/SKILL\.md|\.codex/agents/ph-{SLUG}\.toml"
-    rf"|\.productharness/(?:references|templates|profiles)/[A-Za-z][A-Za-z0-9_-]*\.md"
+    rf"|\.productharness/LICENSE|\.productharness/(?:references|templates|profiles)/[A-Za-z][A-Za-z0-9_-]*\.md"
 )
 GIT_ENV = {key: value for key, value in os.environ.items() if key.upper() not in {
     "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_NAMESPACE",
@@ -136,6 +137,10 @@ def block_span(data):
 def change_block(existing, payload):
     if existing is None:
         return payload
+    try:
+        existing.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise HarnessError("AGENTS.md must be UTF-8 to merge the managed section") from exc
     span = block_span(existing)
     eol = b"\r\n" if b"\r\n" in existing else b"\n"
     block = payload.replace(b"\r\n", b"\n").replace(b"\n", eol)
@@ -159,6 +164,7 @@ def content_hash(name, data):
 def component_names(files):
     return sorted({
         "instructions" if name == "AGENTS.md" else
+        "license" if name == LICENSE else
         "skills" if name.startswith(".agents/") else
         "agents" if name.startswith(".codex/") else name.split("/")[1]
         for name in files
@@ -181,7 +187,7 @@ def read_release(source, ref, expected_version=None):
     commit = git(root, "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").decode().strip()
     require(COMMIT.fullmatch(commit) and (tag or ref == commit),
             "Git did not resolve the requested full source commit")
-    archive = git(root, "archive", "--format=tar", commit, "--", "release.json", "payload")
+    archive = git(root, "archive", "--format=tar", commit, "--", "release.json", "LICENSE", "payload")
     files = {}
     metadata = None
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as contents:
@@ -194,8 +200,11 @@ def read_release(source, ref, expected_version=None):
             if member.name == "release.json":
                 metadata = json_object(data, "release.json")
                 continue
-            require(member.name.startswith("payload/"), f"Unexpected archive entry: {member.name}")
-            name = member.name.removeprefix("payload/")
+            if member.name == "LICENSE":
+                name = LICENSE
+            else:
+                require(member.name.startswith("payload/"), f"Unexpected archive entry: {member.name}")
+                name = member.name.removeprefix("payload/")
             managed_path(name)
             require(name not in files, f"Duplicate archive path: {name}")
             validate_payload_file(name, data)
@@ -220,8 +229,8 @@ def validate_inventory(profiles, files):
     expected = {f".productharness/profiles/{profile}.md" for profile in profiles}
     found = {name for name in files if name.startswith(".productharness/profiles/")}
     require(found == expected, "Profile inventory differs from profile selection")
-    require("AGENTS.md" in files and ".agents/skills/ph-task-router/SKILL.md" in files,
-            "Missing core ProductHarness instructions")
+    require({"AGENTS.md", LICENSE, ".agents/skills/ph-task-router/SKILL.md"} <= files.keys(),
+            "Missing core ProductHarness instructions or license")
 
 
 def validate_payload_file(name, data):
@@ -433,6 +442,9 @@ def plan_install(root, release, args):
     require(old is not None or args.command == "install", "No installed manifest. Run install first.")
     changes = build_plan(root, release, data, old, args)
     print(f"{args.command}: {release.version} at {release.commit}")
+    if os.path.lexists(root / "AGENTS.override.md"):
+        print("  AGENTS.override.md can take precedence. Invoke $ph-task-router explicitly "
+              "or reference it from the active project instructions.")
     for change in changes:
         print(f"  {change.action} {change.name}")
     if not changes:

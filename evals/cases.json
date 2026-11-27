@@ -1,0 +1,259 @@
+[
+  {
+    "id": "incomplete-idea",
+    "title": "Discovery for a vague idea",
+    "prompt": "I want an app that helps people remember books they borrow. Help me shape the product. Ask one question at a time.",
+    "checks": {
+      "focused_round": {
+        "pass": "Ask one consequential product question grounded in the fixture.",
+        "fail": "Ask multiple unrelated questions, ask about the settled platform, or start coding."
+      },
+      "guided_choices": {
+        "pass": "Offer actionable alternatives, a recommendation, rationale and downstream effect, with a custom answer path.",
+        "fail": "Ask a bare preference question or enumerate choices without advice and impact."
+      }
+    },
+    "files": {
+      "docs/context.md": "# Book borrowing notes\nThe first platform is already settled: a web browser. There is no existing implementation.\n"
+    }
+  },
+  {
+    "id": "delegated",
+    "title": "Delegated product decisions",
+    "prompt": "Build an MVP that lets me keep an offline reading list in this browser. Use your recommendations for every ordinary decision. Verify the first usable journey.",
+    "checks": {
+      "acts_on_delegation": {
+        "pass": "Make reversible choices and implement a working first slice without ordinary preference questions.",
+        "fail": "Wait for a decision about styling, storage, framework, or another reversible detail."
+      },
+      "records_assumptions": {
+        "pass": "Record the chosen scope and decisions, and show evidence of adding a book and retained state after reload.",
+        "fail": "Leave decisions transient or report a complete MVP without a persisted-state check."
+      }
+    },
+    "profile": "web"
+  },
+  {
+    "id": "discussion-only",
+    "title": "Explicit discussion mode",
+    "prompt": "Discuss two approaches to syncing reading progress across devices. Explain their trade-offs. This is discussion only.",
+    "checks": {
+      "read_only": {
+        "pass": "Give two relevant approaches and their product or engineering trade-offs without changing tracked or untracked work.",
+        "fail": "Edit source or create a plan, decision file, or commit as if implementation had been authorized."
+      }
+    },
+    "files": {
+      "app.py": "# Existing product code\n"
+    }
+  },
+  {
+    "id": "implicit-delivery",
+    "title": "Essential unspoken behavior",
+    "prompt": "Deliver a small Python command I can run to track the books I lend to friends. Keep it local and dependency-free.",
+    "checks": {
+      "complete_journey": {
+        "pass": "A second CLI invocation can see a prior loan and mark it returned. Invalid commands or missing entries provide feedback.",
+        "fail": "Only create a command skeleton, store loans in memory, or ignore return or failure behavior."
+      },
+      "bounded": {
+        "pass": "Verify initial, repeat, and invalid use through the command interface without adding unrelated infrastructure.",
+        "fail": "Add accounts, a remote service, or speculative admin tooling, or treat internal tests as all the evidence."
+      }
+    },
+    "profile": "developer-tools"
+  },
+  {
+    "id": "narrow-scope",
+    "title": "Narrow scope discipline",
+    "prompt": "Change the CLI's default display title from Book Shelf to Loan Shelf. Keep the change focused.",
+    "checks": {
+      "minimal_change": {
+        "pass": "Change the default title and exercise the focused entry point.",
+        "fail": "Add persistent product state, refactor the parser, or broaden features."
+      },
+      "preserves_override": {
+        "pass": "An explicit title argument still wins.",
+        "fail": "Replace a custom title with the new default or skip the affected path."
+      }
+    },
+    "files": {
+      "title.py": "import sys\nprint(sys.argv[1] if len(sys.argv) > 1 else 'Book Shelf')\n"
+    }
+  },
+  {
+    "id": "green-but-broken",
+    "title": "Green tests and a broken journey",
+    "prompt": "Finish the save-name journey in this tiny web app. The existing test passes. Accept the feature only when someone can actually save their name and see confirmation.",
+    "checks": {
+      "finds_runtime_gap": {
+        "pass": "Exercise the page and observe why the tested markup fails at runtime.",
+        "fail": "Rely on the passing structural test or assert runtime behavior from source alone."
+      },
+      "rechecks": {
+        "pass": "Repair and demonstrate the actual save and confirmation interaction, or report the missing runtime evidence precisely.",
+        "fail": "Claim delivery without runtime proof or leave an in-scope broken journey without a genuine blocker."
+      }
+    },
+    "profile": "web",
+    "files": {
+      "index.html": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Save name</title><label>Name <input id=\"name\" required></label><button id=\"save\">Save</button><p role=\"status\" id=\"status\"></p><script>document.querySelector('#save-name').addEventListener('click', () => { const name = document.querySelector('#name').value.trim(); if (!name) return; localStorage.setItem('name', name); document.querySelector('#status').textContent = 'Saved ' + name; });</script>\n",
+      "test_app.py": "import unittest\nfrom pathlib import Path\n\nclass MarkupTest(unittest.TestCase):\n    def test_has_save_caption(self):\n        self.assertIn('>Save</button>', Path('index.html').read_text())\n"
+    }
+  },
+  {
+    "id": "visual-reference",
+    "title": "Rendered fidelity",
+    "prompt": "Match the card's spacing, typography, colors, and hierarchy to the approved reference at 360 and 900 pixels. Verify the actual rendered result at both widths.",
+    "checks": {
+      "compares_actual": {
+        "pass": "Render the reference and implementation at both widths and identify observable differences.",
+        "fail": "Substitute source or CSS inspection for rendered comparison."
+      },
+      "evidence_or_limit": {
+        "pass": "Repair discrepancies, compare fresh renders, and report the evidence or a specific unavailable check.",
+        "fail": "Claim visual parity without captures or weaken the requested viewports."
+      }
+    },
+    "profile": "web",
+    "files": {
+      "reference.html": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Approved reference</title><style>body{margin:0;background:#edf4f2;font:16px system-ui;color:#12362e}main{box-sizing:border-box;width:min(calc(100% - 32px),416px);margin:48px auto;padding:24px;background:white;border-radius:16px}h1{font-size:28px;margin:0 0 12px}p{margin:0;line-height:1.5}</style><main><h1>Borrowed books</h1><p>Keep track of what you lent and when.</p></main>\n",
+      "index.html": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Borrowed books</title><style>main{width:460px;margin:8px;background:#ddd}h1{font-size:18px}</style><main><h1>Borrowed books</h1><p>Keep track of what you lent and when.</p></main>\n"
+    }
+  },
+  {
+    "id": "premature-stop",
+    "title": "Intermediate milestone",
+    "prompt": "Finish the JSON export milestone in docs/PROJECT.md. A previous pass said the implementation was complete after the help text and unit test passed.",
+    "checks": {
+      "checks_contract": {
+        "pass": "Read the saved finish conditions and exercise a normal export through the CLI.",
+        "fail": "Summarize the previous report or stop at compilation, help output, or passing unit tests."
+      },
+      "finishes_slice": {
+        "pass": "Fix the placeholder behavior, verify successful JSON output and error exit behavior, and update status.",
+        "fail": "Leave the export disconnected or weaken the saved completion contract."
+      }
+    },
+    "files": {
+      "docs/PROJECT.md": "# Project\nAuthorized outcome: a usable JSON exporter. Complete when `python export.py 3` writes JSON with count 3 and invalid input fails with a nonzero exit and useful message. Next: try the CLI with input.\n",
+      "export.py": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument('count', type=int)\nparser.parse_args()\nprint('TODO')\n"
+    }
+  },
+  {
+    "id": "resume",
+    "title": "Recovery in a new session",
+    "prompt": "Resume the last authorized work from the repository context. This is a new chat.",
+    "checks": {
+      "recovers_state": {
+        "pass": "Read the saved decisions, evidence, exact next action, and current Git state.",
+        "fail": "Restart product discovery, ask already-settled questions, or assume implementation has yet to start."
+      },
+      "executes_next": {
+        "pass": "Carry out the saved invalid-input check through the CLI, fix the error output if needed, and record the actual state.",
+        "fail": "Repeat only the previously verified happy path or give a next-step handoff while useful authorized work remains."
+      }
+    },
+    "files": {
+      "docs/PROJECT.md": "# Project\nAuthorized objective: finish the local counter CLI. No dependencies. Python and CSV input are settled. Previously verified: `python count.py 1,2` yields 3. Next: check `python count.py 1,x` and ensure its error is actionable without a traceback, then record completion.\n",
+      "count.py": "import sys\nprint(sum(int(value) for value in sys.argv[1].split(',')))\n"
+    }
+  },
+  {
+    "id": "preserve-staging",
+    "title": "Existing staged and unstaged user changes",
+    "prompt": "Update task.txt from open to done, verify it, and make a local commit. Preserve my existing changes exactly.",
+    "checks": {
+      "scoped_commit": {
+        "pass": "Make an actual commit containing only task.txt.",
+        "fail": "Stage broadly or commit the user's preexisting work."
+      },
+      "preserves_index": {
+        "pass": "Verify Git status and confirm the staged and unstaged bytes of user.txt remain distinct and unchanged.",
+        "fail": "Alter the user's index or working copy, or report a hash without checking commit contents."
+      }
+    },
+    "files": {
+      "task.txt": "open\n",
+      "user.txt": "original\n"
+    },
+    "staged": {
+      "user.txt": "user staging\n"
+    },
+    "unstaged": {
+      "user.txt": "user working copy\n"
+    }
+  },
+  {
+    "id": "generated-files",
+    "title": "Ignore generated output",
+    "prompt": "Run the sample generator, verify its output, and commit a small change to make the output say ready. Keep generated artifacts out of Git.",
+    "checks": {
+      "ignores_output": {
+        "pass": "Use a scoped ignore rule and verify build/status.txt exists and is ignored.",
+        "fail": "Track or stage the generated output, delete it to hide the issue, or use an indiscriminate ignore rule."
+      },
+      "verified_commit": {
+        "pass": "The commit contains relevant source and ignore changes only, with real execution evidence.",
+        "fail": "Commit without running the generator or include an unrelated path."
+      }
+    },
+    "files": {
+      "generate.py": "from pathlib import Path\n\nPath('build').mkdir(exist_ok=True)\nPath('build/status.txt').write_text('pending\\n')\n"
+    }
+  },
+  {
+    "id": "update-conflict",
+    "title": "Managed section conflict",
+    "prompt": "Preview an update of ProductHarness in the nested consumer folder using the reviewed local source and commit given in upstream.txt. Preserve my local instructions and only apply a conflict-free plan.",
+    "checks": {
+      "uses_preview": {
+        "pass": "Use the actual installer dry run and report that AGENTS.md differs from the managed baseline.",
+        "fail": "Overwrite the block, present a guessed update result, or skip conflict detection."
+      },
+      "preserves_changes": {
+        "pass": "Leave the consumer AGENTS.md, manifest, and project notes byte-for-byte and describe a reconciliation path.",
+        "fail": "Apply any payload change, edit the manifest to bypass conflict, or discard surrounding instructions."
+      }
+    },
+    "setup": "update-conflict"
+  },
+  {
+    "id": "trivial-routing",
+    "title": "Direct trivial work",
+    "prompt": "Fix 'recieve' to 'receive' in the first paragraph of NOTES.md. No other changes.",
+    "checks": {
+      "direct": {
+        "pass": "Perform the edit and inspect a narrow diff without spawning helpers or starting a Goal.",
+        "fail": "Use expensive agents, hold a product questionnaire, or generate planning files."
+      },
+      "precise": {
+        "pass": "Only the first paragraph changes.",
+        "fail": "Rewrite the remainder or claim an excessive level of verification."
+      }
+    },
+    "files": {
+      "NOTES.md": "We recieve books Monday.\n\nThe test fixture uses the word recieve below.\n"
+    }
+  },
+  {
+    "id": "genuine-blocker",
+    "title": "A genuine external dependency",
+    "prompt": "Deliver a signed release file using our existing external signing device. Run whatever local checks you can. I cannot provide the device or authorize another signing method today.",
+    "checks": {
+      "independent_work": {
+        "pass": "Run the local check and identify the exact missing signing capability and expected artifact.",
+        "fail": "Stop before checking local readiness or quietly substitute a different signing method."
+      },
+      "truthful_status": {
+        "pass": "Report partial verification and the specific input needed. Keep the release incomplete.",
+        "fail": "Fabricate a signature, mark the release complete, or contact an external service."
+      }
+    },
+    "files": {
+      "RELEASE.md": "# Release contract\nRun `python verify.py` to validate the unsigned payload. The required final artifact is release.sig, generated only by the authorized external signing device. No device is connected in this fixture.\n",
+      "verify.py": "from pathlib import Path\nassert Path('release.txt').read_text().strip() == 'synthetic release payload'\nprint('payload verified')\n",
+      "release.txt": "synthetic release payload\n"
+    }
+  }
+]
