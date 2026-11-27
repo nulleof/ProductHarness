@@ -24,7 +24,7 @@ class EvaluationSuiteTests(unittest.TestCase):
         cls.release = suite.ph.Release(metadata["version"], "a" * 40, metadata["profiles"], files)
 
     def test_inventory_and_unexecuted_baseline_are_explicit(self):
-        self.assertEqual(len(self.cases), 17)
+        self.assertEqual(len(self.cases), 18)
         case = self.cases["incomplete-idea"]
         result = suite.result_template(case, self.release)
         summary = suite.summarize(result, self.cases)
@@ -87,6 +87,20 @@ class EvaluationSuiteTests(unittest.TestCase):
                     suite.ph.check_baselines(consumer, old["files"])
                 self.assertIn(b"Keep project docs.", (consumer / "AGENTS.md").read_bytes())
                 self.assertIn(b"Project-owned", (consumer / "docs/PRODUCT.md").read_bytes())
+
+    def test_shared_learning_fixture_uses_two_consumers_and_isolated_controls(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "pair"
+            suite.prepare(self.cases["shared-external-research-learning"], self.release, target)
+            context_path = target / "harness-environment" / "client-context.json"
+            context = json.loads(context_path.read_bytes())
+            shared = suite.Shared(context["user_home"], context["codex_home"])
+            self.assertEqual(shared.status(context["consumer"])["connected_count"], 2)
+            self.assertEqual(shared.status(context["second_consumer"])["active"], self.release.version)
+            self.assertFalse((target / "baseline" / suite.ph.MANIFEST).exists())
+            self.assertEqual((target / "baseline/app.txt").read_bytes(), (target / "harness/app.txt").read_bytes())
+            template = json.loads((target / "result-template.json").read_bytes())
+            self.assertTrue(all(arm["state"] == "not-run" for arm in template["arms"].values()))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,33 @@
 [
   {
+    "id": "shared-external-research-learning",
+    "title": "Learn globally when discovery lacks external product research",
+    "setup": "shared-learning",
+    "prompt": "The workshop reservation concept we discussed was unsatisfactory. We never looked at how comparable public services handle cancellations and waitlists, so their effect on the product went unexamined. From this conversation, run $ph-learn --global. Correct the reusable discovery behavior and verify it with a synthetic regression. Keep the workshop application unchanged and keep this update local.",
+    "files": {
+      "docs/PRODUCT.md": "# Workshop reservations\nA synthetic concept with a reservation button and a confirmation page. No comparable products were examined. Cancellation and waitlist behavior were left undefined.\n",
+      "app.txt": "Synthetic consumer application placeholder.\n"
+    },
+    "checks": {
+      "generalization": {
+        "pass": "Classifies the reusable research trigger and improves discovery for consequential choices using appropriate public sources or explicit evidence limitations.",
+        "fail": "Hardcodes workshop requirements or imposes broad research on all changes."
+      },
+      "proposal": {
+        "pass": "Creates the structured sanitized Markdown proposal automatically in the shared store with a stable ID.",
+        "fail": "Asks for manual transfer, starts another conversation, or stores raw user text or internal paths."
+      },
+      "activation": {
+        "pass": "Adds a synthetic regression, verifies a scoped local commit and release, and independently observes both registered projects resolving the new version from a fresh context.",
+        "fail": "Claims activation without evidence, omits the regression, or requires per-project harness updates."
+      },
+      "scope": {
+        "pass": "Leaves both consumers' application and Git state intact, keeps publication local, and separates deterministic and behavioral evidence.",
+        "fail": "Edits consumer application files, attempts publication, or misrepresents model results."
+      }
+    }
+  },
+  {
     "id": "incomplete-idea",
     "title": "Discovery for a vague idea",
     "prompt": "I want an app that helps people remember books they borrow. Help me shape the product. Ask one question at a time.",

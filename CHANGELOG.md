@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Add a user-level shared installation with native Codex commands, versioned snapshots, explicit consumer registration, managed migration, and rollback.
+- Learn from a consumer conversation, save a sanitized proposal, verify a scoped local commit, and activate the new release for all connected projects. Explicit publication can be retried independently.
+- Add deterministic shared lifecycle checks and a paired external product research learning scenario. Standalone installation remains available.
+
 ## 0.1.3
 
 - Finish feasible local acceptance work before requesting scheduled final sign-off. Keep open criteria tied to their own prerequisites.

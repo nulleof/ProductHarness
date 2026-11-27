@@ -2,6 +2,8 @@
 """Prepare isolated paired behavior cases and summarize observed model results."""
 
 import argparse
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
 import re
@@ -11,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import productharness as ph
+from ph_shared import GUIDE, Shared, UPSTREAM
 
 
 ARMS = ("baseline", "harness")
@@ -92,7 +95,7 @@ def conflict_source(scratch, release):
     payload = {f"payload/{name}": contents for name, contents in release.files.items()
                if name != ph.LICENSE}
     payload["LICENSE"] = release.files[ph.LICENSE]
-    payload["tools/productharness.py"] = (ROOT / "tools" / "productharness.py").read_bytes()
+    payload.update({f"tools/{path.name}": path.read_bytes() for path in (ROOT / "tools").glob("*.py")})
     write_files(source, payload)
     metadata = {"schema": 1, "version": release.version, "profiles": release.profiles}
     dump(source / "release.json", metadata)
@@ -124,6 +127,45 @@ def add_conflict_fixture(workspace, source, initial, updated, version):
     )
     write_files(workspace, {"upstream.txt": upstream})
     snapshot(workspace, "chore: record paired fixture inputs", ["upstream.txt"])
+
+
+def configure_shared_learning(directory, workspace, release, arm):
+    ph.require(GUIDE in release.files, "The shared learning case requires a shared-mode release")
+    environment = directory / f"{arm}-environment"
+    environment.mkdir()
+    upstream = environment / "upstream"
+    second = environment / "second-consumer"
+    home = environment / "home"
+    home.mkdir()
+    fixture_repo(upstream)
+    fixture_repo(second)
+    snapshot(second, "chore: create second consumer", [])
+    files = {f"payload/{name}": data for name, data in release.files.items() if name != ph.LICENSE}
+    files.update({f"tools/{path.name}": path.read_bytes() for path in (ROOT / "tools").glob("*.py")})
+    files.update({
+        "LICENSE": release.files[ph.LICENSE],
+        ".gitignore": "__pycache__/\n",
+        "release.json": json.dumps({"schema": 1, "version": release.version, "profiles": release.profiles}) + "\n",
+        "CHANGELOG.md": f"# Changelog\n\n## {release.version}\n",
+        "tests/test_smoke.py": "import unittest\nfrom pathlib import Path\n\n"
+        "class FixtureSmoke(unittest.TestCase):\n"
+        "    def test_release_exists(self):\n"
+        "        self.assertTrue(Path('release.json').is_file())\n",
+    })
+    write_files(upstream, files)
+    ref = snapshot(upstream, "chore: seed paired learning upstream", list(files))
+    ph.git(upstream, "remote", "add", "origin", UPSTREAM)
+    codex_home = home / ".codex"
+    if arm == "harness":
+        shared = Shared(home, codex_home)
+        args = argparse.Namespace(source=upstream, ref=ref, version=release.version, upstream=UPSTREAM,
+                                  dry_run=False, target=[workspace, second], commit=True,
+                                  profile=["general"], allow_local_commits=False)
+        with redirect_stdout(io.StringIO()):
+            shared.setup(args)
+    dump(environment / "client-context.json", {"consumer": str(workspace), "canonical": str(upstream),
+                                               "second_consumer": str(second), "user_home": str(home),
+                                               "codex_home": str(codex_home), "installed": arm == "harness"})
 
 
 def result_template(case, release):
@@ -160,7 +202,9 @@ def prepare(case, release, directory):
         initial = case.get("files", {})
         write_files(workspace, initial)
         snapshot(workspace, "chore: create synthetic evaluation fixture", list(initial))
-        if arm == "harness":
+        if case.get("setup") == "shared-learning":
+            configure_shared_learning(directory, workspace, release, arm)
+        elif arm == "harness":
             fixture_install(workspace, release, case.get("profile", "general"))
         if conflict:
             add_conflict_fixture(workspace, *conflict)

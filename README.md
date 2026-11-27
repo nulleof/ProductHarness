@@ -1,8 +1,20 @@
 # ProductHarness
 
-ProductHarness adds product discovery, outcome-based delivery, evidence-based acceptance, and resumable project records to Codex repositories. It ships a Python installer, 11 Codex skills, five custom agents, five optional product profiles, and project templates. Consumers receive independent local copies.
+ProductHarness adds product discovery, outcome-based delivery, evidence-based acceptance, and resumable project records to Codex repositories.
 
-## Install with Codex
+## Install shared mode
+
+Shared mode is recommended for personal development across multiple repositories. One reviewed ProductHarness checkout keeps the source. One user-level installation provides native Codex command skills, custom agents, and validated releases. Each connected repository keeps its project guidance, records, and a small opt-in manifest.
+
+From your reviewed checkout of [nulleof/ProductHarness](https://github.com/nulleof/ProductHarness), run one setup command and name the Git roots you want to connect or migrate. Add `--dry-run` to preview. Use a full reviewed commit or a verified version tag. Python 3.11+ and Git are required.
+
+```sh
+python tools/productharness.py shared setup --ref <reviewed-commit> --target "<project-a>" --target "<project-b>"
+```
+
+Start a fresh Codex chat. Use `$ph-init` for another repository, `$ph-start` for a new product, `$ph-feature` for a feature, or `$ph-resume` to continue a task. If you find a reusable workflow gap, invoke `$ph-learn --global` in that chat. It prepares the proposal, verifies a local canonical commit, and activates the release for connected projects. Use `--publish` only when you want to publish that improvement to the configured upstream. [Shared setup, commands, permissions, and migration](docs/shared.md)
+
+## Install standalone with Codex
 
 Open the consumer repository in Codex. Replace `<owner>` with the GitHub owner of a published ProductHarness release or provide the path to a reviewed local upstream checkout.
 
@@ -10,7 +22,7 @@ Open the consumer repository in Codex. Replace `<owner>` with the GitHub owner o
 Install ProductHarness v0.1.0 from https://github.com/<owner>/ProductHarness into this repository using prompts/INIT.md. I authorize ordinary task-scoped local commits for verified work.
 ```
 
-The full [installation prompt](prompts/INIT.md) covers source review, preview, installation, and validation. Open a new Codex session from the consumer root after installation or update to ensure it picks up changed repository instructions, skills, and agents. A client with skill reload may pick up changes sooner. Use a trusted project according to your client settings.
+The [installation prompt](prompts/INIT.md) covers source review, preview, installation, and validation. Open a new Codex session from the consumer root after installation or update so the client discovers the repository instructions, skills, and agents. Use a trusted project according to your client settings.
 
 ### Install from a reviewed local checkout
 
@@ -39,7 +51,7 @@ General software is the default profile. Repeat `--profile` to select a combinat
 
 For substantial delivery use **GPT-6.2 Sol**, **High** reasoning, and **Standard** speed where available. The routing guide maps roles to Sol, Luna, and Astra and describes fallbacks for unavailable models, agent tools, or Goals. ProductHarness uses Codex's native capabilities and requires no separate API key or orchestration service. Instructions guide model behavior, and quality still depends on runtime evidence, available tools, and review. [Codex models](https://learn.chatgpt.com/docs/models) · [Routing and runtime guide](payload/.productharness/references/routing.md)
 
-## Update
+## Update a standalone installation
 
 ```text
 Update ProductHarness from the upstream URL recorded in .productharness/manifest.json using prompts/UPDATE.md. Preview the update, preserve local changes, and apply it only if conflict-free.
@@ -54,6 +66,6 @@ python -m unittest discover -s tests -v
 python evals/suite.py list
 ```
 
-Deterministic tests cover release and manifest structure, safe installation and update, and scoped Git staging. The behavior suite defines synthetic scenarios and a paired baseline protocol. It records model evidence separately. [Behavior evaluation guide](evals/README.md) · [Bootstrap evidence](evals/RESULTS.md) · [Contribution and release process](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+Deterministic tests cover release validation, ownership, Git staging, and the shared lifecycle. The behavior suite uses synthetic cases and records model evidence separately. [Behavior evaluation guide](evals/README.md) · [Bootstrap evidence](evals/RESULTS.md) · [Contribution and release process](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ProductHarness is available under the [MIT License](LICENSE). The installer keeps a copy in `.productharness/LICENSE`.

@@ -47,8 +47,9 @@ def require(condition, message):
 
 
 def git(directory, *args):
+    windows_paths = ["-c", "core.longpaths=true"] if os.name == "nt" else []
     result = subprocess.run(
-        ["git", "-C", str(directory), *args], capture_output=True, env=GIT_ENV
+        ["git", "-C", str(directory), *windows_paths, *args], capture_output=True, env=GIT_ENV
     )
     if result.returncode:
         raise HarnessError(f"git {args[0]} failed: {result.stderr.decode(errors='replace').strip()}")
@@ -187,7 +188,14 @@ def read_release(source, ref, expected_version=None):
     commit = git(root, "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").decode().strip()
     require(COMMIT.fullmatch(commit) and (tag or ref == commit),
             "Git did not resolve the requested full source commit")
-    archive = git(root, "archive", "--format=tar", commit, "--", "release.json", "LICENSE", "payload")
+    release = read_release_archive(root, commit, expected_version)
+    require(not tag or ref == f"v{release.version}",
+            f"Release tag {ref} disagrees with release version {release.version}")
+    return release
+
+
+def read_release_archive(root, revision, expected_version=None):
+    archive = git(root, "archive", "--format=tar", revision, "--", "release.json", "LICENSE", "payload")
     files = {}
     metadata = None
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as contents:
@@ -215,14 +223,12 @@ def read_release(source, ref, expected_version=None):
     version = metadata.get("version")
     version_key(version)
     require(expected_version is None or expected_version == version,
-            f"Requested release {expected_version}, found {version} at {commit}")
-    require(not tag or ref == f"v{version}",
-            f"Release tag {ref} disagrees with release version {version}")
+            f"Requested release {expected_version}, found {version} at {revision}")
     profiles = profile_list(metadata.get("profiles"))
     require("general" in profiles, "Release must provide the general profile")
     validate_inventory(profiles, files)
     unique_paths(files)
-    return Release(version, commit, profiles, files)
+    return Release(version, revision, profiles, files)
 
 
 def validate_inventory(profiles, files):
@@ -456,6 +462,11 @@ def plan_install(root, release, args):
 
 
 def run(args):
+    if args.command == "shared":
+        from ph_shared import run_shared
+        run_shared(args)
+        return
+
     if args.command == "validate":
         root = repo_root(args.target)
         data = read_target(root, MANIFEST)
@@ -508,6 +519,8 @@ def parser():
             command.set_defaults(allow_downgrade=False)
         if name == "update":
             command.add_argument("--allow-downgrade", action="store_true", help="permit a reviewed older release")
+    from ph_shared import add_shared_parser
+    add_shared_parser(subcommands)
     return root
 
 
@@ -521,4 +534,6 @@ def main():
 
 
 if __name__ == "__main__":
+    # Share the existing validator and exception types with the shared commands.
+    sys.modules["productharness"] = sys.modules[__name__]
     raise SystemExit(main())

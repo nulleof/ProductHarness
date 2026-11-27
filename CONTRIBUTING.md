@@ -10,3 +10,7 @@ Use the [feedback format](payload/.productharness/templates/FEEDBACK.md) for a r
 2. Run the deterministic suite. Record separately any executed model evaluations, client versions, and limitations.
 3. Commit the reviewed release. Validate it with `python tools/productharness.py check-release --ref <full-commit> --version <version>`. Preview and smoke test installation from that commit.
 4. Tag the verified commit using an annotated `vX.Y.Z` tag. Keep released refs immutable. Review exactly what would be published and get authorization before pushing or publishing.
+
+## Shared learning releases
+
+The [shared workflow](docs/shared.md) uses an isolated, detached Git worktree, a scoped Conventional Commit, and a validated local snapshot. Keep its candidate diff synthetic and review the paths before running `shared finish`. The command verifies the exact staged tree, runs the deterministic suite, and fast-forwards only the canonical branch it started from. Publication is optional and targets only the verified commit. Formal source tags still use the release steps above.

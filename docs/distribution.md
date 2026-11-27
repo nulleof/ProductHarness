@@ -1,5 +1,7 @@
 # Ownership, updates, and recovery
 
+This page describes standalone copies. For a user-level release and verified migration of an existing copy, see [Shared installation](shared.md).
+
 ## Distribution model
 
 The upstream Git commit contains `release.json`, `LICENSE`, and the versioned `payload/`. The installer reads these from the pinned commit using a Git archive and checks payload paths and structure. It never downloads code. Run the installer itself from a reviewed checkout. Verify a release tag against a trusted commit or signature when the upstream provides one. Use full hashes for repeatable installations. A later ref with the same version and a different commit conflicts with the recorded version.

@@ -1,4 +1,3 @@
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -15,10 +14,8 @@ CLI = ROOT / "tools" / "productharness.py"
 UPSTREAM = "https://github.com/example/ProductHarness"
 MANIFEST = ".productharness/manifest.json"
 REVIEW_SKILL = ".agents/skills/ph-product-acceptance/SKILL.md"
-spec = importlib.util.spec_from_file_location("productharness", CLI)
-ph = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = ph
-spec.loader.exec_module(ph)
+sys.path.insert(0, str(ROOT / "tools"))
+import productharness as ph
 
 
 def git(root, *args):

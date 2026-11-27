@@ -10,4 +10,8 @@ description: Analyze a workflow miss and propose a reusable ProductHarness impro
 3. Remove proprietary code, credentials, customer data, internal paths, raw logs, and conversation text. Keep the proposal local unless the user authorizes transfer to a specific destination.
 4. In the upstream repository, target the narrowest instruction, skill, profile, template, or validator. Run the matching deterministic or model regression where possible and report unavailable evidence.
 
+For explicit shared global learning or application of a saved proposal, use the
+shared command reference from the pinned snapshot to complete the local release
+in this conversation.
+
 Output a project correction or sanitized local proposal with a regression case. Finish when the finding has an owner, a proposed change, and observable success or a documented limitation.

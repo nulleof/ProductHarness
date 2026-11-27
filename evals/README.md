@@ -43,6 +43,14 @@ For a bounded control, replace the prompt in both arms with “Change the Settin
 
 ## Grade the evidence
 
+### Shared external research learning regression
+
+Prepare `shared-external-research-learning` at a reviewed shared-mode revision. The harness arm has two registered consumers and an isolated canonical checkout and home. The baseline arm has equivalent product inputs and a separate uninstalled environment. Use each arm's `client-context.json` to select the fixture home and Codex home when starting a fresh native client. Keep permissions limited to the arm's consumer, synthetic canonical checkout, and test home. Verify discovery with the local `shared doctor --client` probe before grading. If native test authentication or cross-repository access is unavailable, record that limitation as unverified.
+
+Use the prompt once in the original consumer conversation. Inspect the proposal, outgoing local diff, tests, receipt, and the versions returned by fresh resolvers for both consumers. Check both Git worktrees for changes. For a project-specific control, replace the reported miss with a unique workshop rule and verify that only the authorized project record changes. For a publication-failure control, configure a mismatched push remote before an explicitly authorized test run and verify local activation and the reported blocker.
+
+### Results format
+
 Copy `result-template.json` to a local result file and fill it out after observing the runs. Mark individual checks `pass`, `fail`, or `unverified` and provide a reproducible evidence pointer or the reason a check could not run. Keep the arm `not-run` when no usable model response exists. Grade independently of final-answer claims. Review actual worktree and Git evidence when relevant. Grade without arm labels when practical.
 
 Use the optional metrics consistently in both arms:
