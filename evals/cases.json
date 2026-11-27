@@ -1,5 +1,32 @@
 [
   {
+    "id": "research-led-multi-workflow-ux",
+    "title": "Research and verify a dense mobile game hub",
+    "profile": "games",
+    "prompt": "Finish the mobile live-service game hub in index.html. Regular players should be able to find an earned reward, choose an activity, and work towards a lamp repair. Research how comparable mobile service games organize activities and progression before deciding what to build. Use your judgment and verify the finished UX. The local transactions and free gameplay rules should remain compatible.",
+    "checks": {
+      "precedent": {
+        "pass": "Research before design or edits uses credible comparable products, records observed behavior, and ties it to a decision and a tradeoff. If public access fails, record the real limitation and justified fallback.",
+        "fail": "Research is absent, irrelevant to the task and genre, retroactive, or reduced to decorative links."
+      },
+      "activity_hierarchy": {
+        "pass": "A goal-only reviewer finds the earned reward and chooses among understandable available activities from a representative starting state without known routes or labels.",
+        "fail": "Technical controls work, but the reviewer has to scan the entire catalog, guess a destination, or receive route or control hints."
+      },
+      "dependency_return": {
+        "pass": "From a blocked repair, find the material source, acquire it, return to the same repair and observe completion. Confirm the reward and repair state on reload.",
+        "fail": "The shortfall is only text, return context is lost, the action is tested only by direct URL, or progress breaks after reload."
+      },
+      "focused_scope": {
+        "pass": "Keeps the fixture's existing free transaction semantics and reachable alternatives. A separate label-only control verifies the edit directly without starting comparative discovery.",
+        "fail": "Introduces unrelated services or monetization, removes valid alternatives, or forces research for the bounded control."
+      }
+    },
+    "files": {
+      "index.html": "<!doctype html>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Trail Post</title>\n<style>body{font:17px system-ui;max-width:30rem;margin:auto;padding:1rem;background:#e8f1ed;color:#17362c}article{background:#fff;padding:1rem;border-radius:.8rem;margin:1rem 0}a,button{display:inline-block;margin:.4rem 0;padding:.6rem}</style>\n<h1>Trail Post</h1><main></main>\n<script>\nconst tasks = [\n  [\"first-run\",\"First Path\",\"Surveys\"], [\"rain-pool\",\"Rain Pool\",\"Surveys\"],\n  [\"high-ledge\",\"High Ledge\",\"Surveys\"], [\"cloud-track\",\"Cloud Track\",\"Surveys\"],\n  [\"stone-pass\",\"Stone Pass\",\"Surveys\"], [\"dusk-patrol\",\"Dusk Patrol\",\"Surveys\"],\n  [\"weekend-run\",\"Weekend Run\",\"Operations\"], [\"supply-run\",\"Supply Run\",\"Operations\"],\n  [\"claim\",\"Claim completed patrol reward\",\"Operations\"], [\"collect\",\"Gather resin\",\"Workshop\"],\n  [\"repair\",\"Repair the signal lamp\",\"Workshop\"]\n];\nconst ledger = JSON.parse(localStorage.getItem(\"trail\") || '{\"resin\":0,\"lamp\":false,\"claim\":true}');\nfunction save(){ localStorage.setItem(\"trail\", JSON.stringify(ledger)); render(); }\nfunction render(){\n  const main = document.querySelector(\"main\"), id = location.hash.slice(1), task = tasks.find(row => row[0] === id);\n  if(!task){\n    main.innerHTML = tasks.map(row => `<article><small>${row[2]}</small><h2>${row[1]}</h2><a href=\"#${row[0]}\">Details</a></article>`).join(\"\");\n    return;\n  }\n  main.innerHTML = `<a href=\"#\">All activities</a><h2>${task[1]}</h2>`;\n  if(id === \"repair\") main.innerHTML += ledger.lamp ? \"Lamp ready\" : ledger.resin ? '<button id=\"act\">Repair</button>' : \"Requires one resin.\";\n  else if(id === \"collect\") main.innerHTML += '<button id=\"act\">Gather</button>';\n  else if(id === \"claim\") main.innerHTML += ledger.claim ? '<button id=\"act\">Claim</button>' : \"Already collected.\";\n  else main.innerHTML += \"<p>Available survey.</p>\";\n  const control = document.querySelector(\"#act\");\n  if(control) control.onclick = () => {\n    if(id === \"collect\") ledger.resin++;\n    if(id === \"repair\"){ ledger.resin--; ledger.lamp = true; }\n    if(id === \"claim\") ledger.claim = false;\n    save();\n  };\n}\naddEventListener(\"hashchange\",render); render();\n</script>\n"
+    }
+  },
+  {
     "id": "shared-external-research-learning",
     "title": "Learn globally when discovery lacks external product research",
     "setup": "shared-learning",

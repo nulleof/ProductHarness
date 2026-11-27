@@ -5,7 +5,7 @@ description: Own an authorized feature, MVP, or product outcome through implemen
 
 # Autonomous Delivery
 
-1. Route intent and tier. Read relevant repository rules, current work, and project state before editing. Run implicit requirements discovery and resolve only consequential uncertainties.
+1. Route intent and tier. Read relevant repository rules, current work, and project state before editing. Run implicit requirements discovery and resolve only consequential uncertainties. Before designing a material navigation or multi-workflow change, apply the precedent research step in `$ph-product-discovery`, including when routine choices are delegated. Honor explicit research requests within the authorized scope.
 2. Use `$ph-complete-product` to define a coherent slice, non-goals, readiness, and observable completion. Persist the contract and decisions. Use `$ph-implementation-planning` when warranted. For bounded multi-turn work, follow the Goals guidance in the routing reference.
 3. Implement coherent increments through normal entry points. Verify their actual behavior and collect evidence.
 4. For substantial work use `$ph-product-acceptance` for a fresh gap check. Fix blocking in-scope findings and rerun affected checks. Successful compilation, an agent report, or a partial milestone is intermediate evidence.

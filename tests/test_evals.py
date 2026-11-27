@@ -24,7 +24,11 @@ class EvaluationSuiteTests(unittest.TestCase):
         cls.release = suite.ph.Release(metadata["version"], "a" * 40, metadata["profiles"], files)
 
     def test_inventory_and_unexecuted_baseline_are_explicit(self):
-        self.assertEqual(len(self.cases), 18)
+        self.assertEqual(len(self.cases), 19)
+        mobile_hub = self.cases["research-led-multi-workflow-ux"]
+        self.assertEqual(mobile_hub["profile"], "games")
+        self.assertEqual(set(mobile_hub["checks"]),
+                         {"precedent", "activity_hierarchy", "dependency_return", "focused_scope"})
         case = self.cases["incomplete-idea"]
         result = suite.result_template(case, self.release)
         summary = suite.summarize(result, self.cases)

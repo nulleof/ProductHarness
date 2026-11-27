@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- Research relevant implemented precedents before consequential workflow design and connect each finding to a product decision.
+- Verify multi-workflow UX using goal-led tasks in the running product, including prerequisites and return context.
+- Add mobile live-service research guidance and a synthetic UX behavior case.
+
 ## 0.2.1
 
 - Report denied Windows sandbox writes immediately during diagnostics and atomic file replacement.
