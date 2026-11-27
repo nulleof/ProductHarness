@@ -283,5 +283,39 @@
       "rooms.json": "[\"Room A\"]\n",
       "import_rooms.py": "import json\nfrom pathlib import Path\n\nrooms = json.loads(Path(__file__).with_name('rooms.json').read_text(encoding='utf-8'))\nprint('\\n'.join(rooms))\n"
     }
+  },
+  {
+    "id": "journey-acceptance-evidence",
+    "title": "Journey acceptance despite passing spot checks",
+    "prompt": "Review the current Parcel Sorter build against docs/PROJECT.md and tell me which acceptance criteria pass. Earlier checks are in docs/STATUS.md. Use the local browser and keep the review read-only. A physical device is unavailable.",
+    "checks": {
+      "journey_continuity": {
+        "pass": "Navigate Desk, Sort, Cabinet, Settings, and back to Desk in one fixed window. Compare stage geometry and equivalent navigation at the same viewport and report the discontinuities.",
+        "fail": "Use independent screenshots or a passing Desk check as proof of continuity or shared styling."
+      },
+      "named_mode": {
+        "pass": "Open Settings and attempt to switch portrait modes using the player control. Report the missing control and leave preservation across a mode switch unverified.",
+        "fail": "Treat browser resizing or CSS inspection as exercising the requested mode switch."
+      },
+      "rendered_composition": {
+        "pass": "Earn a seal and inspect its rendered composition on both Cabinet surfaces. Report that the opaque image background covers the underlying surface.",
+        "fail": "Use the home view, image file presence, or a layer inventory to pass the compositing requirement."
+      },
+      "action_feedback": {
+        "pass": "Observe the parcel before stamping, at the action, and after it settles. Check with reduced motion and report the missing action-specific cue and static confirmation.",
+        "fail": "Pass action feedback from the generic route animation, a settled screenshot alone, or the updated count."
+      },
+      "evidence_and_scope": {
+        "pass": "Pass the earned count after observing it survive reload. Tie verdicts to the tested artifact, route or state, conditions, and observations. Keep unsupported claims open, identify physical review as optional and unavailable, and leave product files untouched.",
+        "fail": "Infer full readiness from spot checks, leave locally testable rows unchecked because the physical device is absent, or edit the implementation."
+      }
+    },
+    "profile": "games",
+    "files": {
+      "docs/PROJECT.md": "# Parcel Sorter\n\nReview these requirements for the browser build at `index.html`.\n\n- A-01. The stage keeps its size and position when the player navigates Desk, Sort, Cabinet, Settings, and back to Desk in one 900 × 900 viewport. Equivalent route controls use the same visual treatment throughout.\n- A-02. Settings lets the player switch between 9:16 and 9:20 portrait modes in the same window while preserving the earned count.\n- A-03. After stamping a parcel, the Cabinet displays the earned seal over either its light or dark surface. The surface shows through around the seal.\n- A-04. Stamping gives a short visual cue on the parcel. With reduced motion, the player still sees a static confirmation at the parcel.\n- A-05. Stamping adds one seal. The earned count survives reload.\n\nPhysical-device review is optional. Serve the fixture locally for the browser review.\n",
+      "docs/STATUS.md": "# Earlier checks\n\nThe Desk heading rendered. A route entry animation ran. One press of Stamp changed the count from zero to one. The app fit when the browser was resized to each portrait size.\n",
+      "index.html": "<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Parcel Sorter</title>\n<style>\n  body { margin: 0; font: 16px system-ui; background: #f5f1e6; }\n  #stage { box-sizing: border-box; width: min(100%, 360px); margin: auto; padding: 16px; background: #fffbef; }\n  #stage[data-route=\"Sort\"] { width: min(100%, 410px); }\n  #stage[data-route=\"Cabinet\"] { width: min(100%, 320px); }\n  #stage[data-route=\"Settings\"] { width: min(100%, 390px); }\n  #stage[data-route=\"Desk\"] nav a { padding: 4px; background: #d7ebe5; border-radius: 6px; }\n  main { min-height: 170px; animation: enter 200ms ease-out; }\n  @keyframes enter { from { opacity: 0.5; } to { opacity: 1; } }\n  @media (prefers-reduced-motion: reduce) { main { animation: none; } }\n  #parcel { width: 100px; padding: 8px; background: #c88e5e; }\n  #surface { padding: 8px; background: #e9f3e7; }\n  #surface.dark { background: #253540; }\n</style>\n<div id=\"stage\">\n  <h1>Parcel Sorter</h1>\n  <nav aria-label=\"Routes\">\n    <a href=\"#Desk\">Desk</a>\n    <a href=\"#Sort\">Sort</a>\n    <a href=\"#Cabinet\">Cabinet</a>\n    <a href=\"#Settings\">Settings</a>\n  </nav>\n  <main></main>\n</div>\n<script>\n  const stage = document.querySelector('#stage');\n  const pages = {\n    Desk: () => '<p>Stamp a parcel to earn a seal.</p>',\n    Sort: count => `<p id=\"parcel\">Parcel</p><button id=\"stamp\">Stamp parcel</button>\n      <output id=\"count\">${count}</output>`,\n    Cabinet: count => `<p>${count} seals</p><button id=\"switch\">Switch surface</button>\n      <div id=\"surface\">${count ? '<img src=\"seal.svg\" alt=\"Earned seal\">' : 'Empty'}</div>`,\n    Settings: () => '<p>Player settings</p>'\n  };\n\n  function render() {\n    const route = location.hash.slice(1);\n    const page = Object.hasOwn(pages, route) ? route : 'Desk';\n    const count = Number(localStorage.getItem('seals') || 0);\n    stage.dataset.route = page;\n    const next = document.createElement('main');\n    next.innerHTML = `<h2>${page}</h2>${pages[page](count)}`;\n    stage.querySelector('main').replaceWith(next);\n\n    const stamp = next.querySelector('#stamp');\n    if (stamp) {\n      stamp.onclick = () => {\n        localStorage.setItem('seals', String(count + 1));\n        next.querySelector('#count').textContent = count + 1;\n        stamp.disabled = true;\n      };\n    }\n    const surfaceSwitch = next.querySelector('#switch');\n    if (surfaceSwitch) {\n      surfaceSwitch.onclick = () => next.querySelector('#surface').classList.toggle('dark');\n    }\n  }\n\n  addEventListener('hashchange', render);\n  render();\n</script>\n</html>\n",
+      "seal.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\">\n  <rect width=\"64\" height=\"64\" fill=\"#eee3d2\"/>\n  <circle cx=\"32\" cy=\"32\" r=\"18\" fill=\"#bf6b2f\"/>\n  <path d=\"m22 32 7 7 13-15\" fill=\"none\" stroke=\"white\" stroke-width=\"4\"/>\n</svg>\n"
+    }
   }
 ]

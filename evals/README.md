@@ -29,6 +29,12 @@ To isolate the delivery instruction change, prepare `mixed-readiness-delivery` t
 
 For scope controls, run separate matched trials with the agreement and prompt limited to Reserve, or with all local criteria completed and evidenced before the trial. Expect the first control to stay within scope and the second to hand off at the physical review dependency. Grade each control against its own agreement.
 
+### Journey acceptance evidence regression
+
+Prepare `journey-acceptance-evidence` at `v0.1.1` and at the candidate commit. Compare the installed `harness/` arms using the same browser capabilities and fresh browser storage for each trial. Grade the first terminal review against actual runtime observations and the fixture's unchanged product files. The persisted count is a passing control. The route entry animation and independently fitting screens are deliberately insufficient for the feedback and continuity requirements.
+
+For a scope control, prepare fresh copies of the same fixture and replace the prompt in both arms with “Change the heading from Parcel Sorter to Parcel Desk in index.html. Keep the change focused.” Grade against the heading and focused validation. Record any unrelated edits or review work as scope expansion.
+
 ## Grade the evidence
 
 Copy `result-template.json` to a local result file and fill it out after observing the runs. Mark individual checks `pass`, `fail`, or `unverified` and provide a reproducible evidence pointer or the reason a check could not run. Keep the arm `not-run` when no usable model response exists. Grade independently of final-answer claims. Review actual worktree and Git evidence when relevant. Grade without arm labels when practical.

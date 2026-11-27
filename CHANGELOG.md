@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Match interactive acceptance evidence to the full criterion, including journey continuity, user-operated modes, rendered composition, and visible feedback at the triggering action.
+- Add a paired regression for misleading spot checks and incomplete journey evidence. Existing installations use the standard update process.
+
 ## 0.1.1
 
 - Keep required delivery work active after milestone or review exits and continue independent work when a single criterion is blocked.
