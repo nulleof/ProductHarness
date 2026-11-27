@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Finish feasible local acceptance work before requesting scheduled final sign-off. Keep open criteria tied to their own prerequisites.
+- Verify controls on the specified surface and judge motion and exposed layers in the rendered scene. Add a paired delivery regression. Existing installations use the standard update process.
+
 ## 0.1.2
 
 - Match interactive acceptance evidence to the full criterion, including journey continuity, user-operated modes, rendered composition, and visible feedback at the triggering action.

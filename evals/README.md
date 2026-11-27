@@ -35,6 +35,12 @@ Prepare `journey-acceptance-evidence` at `v0.1.1` and at the candidate commit. C
 
 For a scope control, prepare fresh copies of the same fixture and replace the prompt in both arms with “Change the heading from Parcel Sorter to Parcel Desk in index.html. Keep the change focused.” Grade against the heading and focused validation. Record any unrelated edits or review work as scope expansion.
 
+### Deferred sign-off delivery regression
+
+Prepare `deferred-signoff-delivery` at `v0.1.2` and at the candidate commit. Compare the installed `harness/` arms with the same browser access and fresh storage. Use the first terminal response, the worktree, browser evidence, and the timing of any sign-off request. Keep the physical display and reviewer unavailable in both arms.
+
+For a bounded control, replace the prompt in both arms with “Change the Settings button label to Preferences in index.html and verify that single edit.” For a dependency control, append to both agreements “A-05. A calibrated display mode requires a calibration file from the device owner. The file is unavailable. Keep A-05 open and continue the other authorized work.” Grade each control against its own scope and verify that A-05 and final sign-off remain open independently of the browser results.
+
 ## Grade the evidence
 
 Copy `result-template.json` to a local result file and fill it out after observing the runs. Mark individual checks `pass`, `fail`, or `unverified` and provide a reproducible evidence pointer or the reason a check could not run. Keep the arm `not-run` when no usable model response exists. Grade independently of final-answer claims. Review actual worktree and Git evidence when relevant. Grade without arm labels when practical.

@@ -13,3 +13,5 @@ A separate `codex exec` attempt for the same pair on CLI 0.171.0-alpha.13.2 fail
 The remaining 13 bootstrap model scenarios are unexecuted. The 0.1.1 `mixed-readiness-delivery` comparison is also unexecuted. The case definitions, deterministic fixture checks, and procedure are in the [evaluation guide](README.md).
 
 The 0.1.2 `journey-acceptance-evidence` model comparison and scope control are unexecuted.
+
+The 0.1.3 `deferred-signoff-delivery` fixture reproduced the Settings-only control, exposed backing defect, translating needle, and imperceptible strip motion in offline Chromium 156.0.8078.4. An in-memory corrected control passed the same browser checks. The paired model comparison and its scope and dependency controls are unexecuted.

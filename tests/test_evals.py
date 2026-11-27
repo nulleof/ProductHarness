@@ -24,7 +24,7 @@ class EvaluationSuiteTests(unittest.TestCase):
         cls.release = suite.ph.Release(metadata["version"], "a" * 40, metadata["profiles"], files)
 
     def test_inventory_and_unexecuted_baseline_are_explicit(self):
-        self.assertEqual(len(self.cases), 16)
+        self.assertEqual(len(self.cases), 17)
         case = self.cases["incomplete-idea"]
         result = suite.result_template(case, self.release)
         summary = suite.summarize(result, self.cases)
