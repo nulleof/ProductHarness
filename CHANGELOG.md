@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Report denied Windows sandbox writes immediately during diagnostics and atomic file replacement.
+
 ## 0.2.0
 
 - Add a user-level shared installation with native Codex commands, versioned snapshots, explicit consumer registration, managed migration, and rollback.

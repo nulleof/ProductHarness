@@ -6,8 +6,8 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
-import tempfile
 import tomllib
 import uuid
 
@@ -165,13 +165,18 @@ class Shared:
             _, existing = self.snapshot(release.version)
             ph.require(existing == metadata, f"Release {release.version} already identifies another commit")
         else:
-            with tempfile.TemporaryDirectory(prefix=".prepare-", dir=parent) as temporary:
-                stage = Path(temporary) / "snapshot"
-                stage.mkdir()
+            stage = parent / f".prepare-{uuid.uuid4().hex}"
+            stage.mkdir()
+            try:
                 for name, data in release.files.items():
                     ph.atomic_write(stage, name, data)
                 ph.atomic_write(stage, "snapshot.json", encode(metadata))
                 stage.rename(destination)
+            finally:
+                if stage.exists():
+                    ph.require(stage.resolve() == stage and stage.parent == parent,
+                               "Unsafe snapshot staging path")
+                    shutil.rmtree(stage)
             self.snapshot(release.version)
 
     def activate(self, release, expected=None):

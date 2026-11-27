@@ -6,10 +6,10 @@ from pathlib import Path
 import queue
 import shutil
 import subprocess
-import tempfile
 import threading
 import time
 import tomllib
+from uuid import uuid4
 
 import productharness as ph
 from ph_learning import canonical, publish, remote_git, verify_remote
@@ -17,8 +17,12 @@ from ph_shared import COMMANDS, read_json
 
 
 def writable(directory):
-    with tempfile.NamedTemporaryFile(prefix=".ph-doctor-", dir=directory):
-        pass
+    probe = Path(directory) / f".ph-doctor-{uuid4().hex}"
+    descriptor = os.open(probe, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        os.close(descriptor)
+    finally:
+        probe.unlink()
     return "write probe passed"
 
 

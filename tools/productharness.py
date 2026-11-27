@@ -13,9 +13,9 @@ import stat
 import subprocess
 import sys
 import tarfile
-import tempfile
 import tomllib
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -405,7 +405,10 @@ def atomic_write(root, name, data):
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     path = target_path(root, name)
-    descriptor, temporary = tempfile.mkstemp(prefix=".ph-write-", dir=path.parent)
+    temporary = path.parent / f".ph-write-{uuid4().hex}"
+    # Open once so Windows sandbox denials are surfaced even when os.access reports write access.
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
+    descriptor = os.open(temporary, flags, 0o600)
     try:
         with os.fdopen(descriptor, "wb") as stream:
             stream.write(data)
@@ -415,7 +418,7 @@ def atomic_write(root, name, data):
             os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
         os.replace(temporary, path)
     finally:
-        Path(temporary).unlink(missing_ok=True)
+        temporary.unlink(missing_ok=True)
 
 
 def apply_plan(root, changes):

@@ -10,6 +10,7 @@ from unittest.mock import patch
 from test_installer import CLI, ROOT, commit_release, git, init, ph, write
 
 sys.path.insert(0, str(ROOT / "tools"))
+from ph_diagnostics import writable
 import ph_learning as learning
 from ph_shared import Shared, UPSTREAM, lock
 
@@ -266,3 +267,13 @@ class SharedTests(unittest.TestCase):
                 self.shared.activate(ph.Release(self.next_version, self.base, ["general"],
                                                 {".productharness/references/shared.md": b"# Guide\n"}))
         self.assertEqual(self.status(self.second)["active"], self.version)
+
+    def test_denied_writes_exit_after_one_open(self):
+        for operation in (lambda: writable(self.home),
+                          lambda: ph.atomic_write(self.home, "config.json", b"{}")):
+            with patch("os.open", side_effect=[PermissionError("sandbox denied write"),
+                                               AssertionError("retried a denied write")]) as open_file:
+                with self.assertRaisesRegex(PermissionError, "sandbox denied write"):
+                    operation()
+                open_file.assert_called_once()
+        self.assertEqual(list(self.home.iterdir()), [])
