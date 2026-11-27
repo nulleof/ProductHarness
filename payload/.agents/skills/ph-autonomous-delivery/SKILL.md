@@ -11,4 +11,6 @@ description: Own an authorized feature, MVP, or product outcome through implemen
 4. For substantial work use `$ph-product-acceptance` for a fresh gap check. Fix blocking in-scope findings and rerun affected checks. Successful compilation, an agent report, or a partial milestone is intermediate evidence.
 5. Update the authoritative project records, commit verified increments when authorized using `$ph-git-workflow`, and continue through the agreed outcome. Close with what was delivered, evidence, verified readiness, commits or commit failure, and actionable blockers.
 
-Stop when evidence satisfies the contract, the user pauses or redirects, a budget or policy boundary is reached, or a genuine blocker leaves no authorized action. Try bounded alternatives that can change the result. Persist remaining checks and the exact next action on interruption.
+Before handoff, check every required criterion against the authorized outcome using the existing acceptance record. A milestone or review exit leaves the remaining criteria active. Continue independent work on each actionable criterion within scope and available resources. For each blocked criterion, record the dependency, owner, and exact next action.
+
+Stop when evidence satisfies the contract, the user pauses or redirects, a budget or policy boundary is reached, or a genuine blocker leaves no authorized action. Try bounded alternatives that can change the result. On interruption, save the stopping condition and remaining checks, and lead the handoff with the unmet outcome.

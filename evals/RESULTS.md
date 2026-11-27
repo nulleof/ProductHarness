@@ -10,4 +10,4 @@ One paired discovery case was executed in Codex desktop subagents on 2026-11-27.
 
 A separate `codex exec` attempt for the same pair on CLI 0.171.0-alpha.13.2 failed before either model turn. Windows permissions prevented the child client from initializing its local app server, even after redirecting SQLite state to temporary storage. These CLI runs are unexecuted. Native Goals, settings, and agent registration were checked against official documentation and file structure.
 
-The remaining 13 model scenarios are unexecuted. The case definitions, deterministic fixture checks, and procedure are in the [evaluation guide](README.md).
+The remaining 13 bootstrap model scenarios are unexecuted. The 0.1.1 `mixed-readiness-delivery` comparison is also unexecuted. The case definitions, deterministic fixture checks, and procedure are in the [evaluation guide](README.md).

@@ -1,6 +1,6 @@
 # Behavior evaluations
 
-These 14 paired scenarios test how a model acts on a product request. Each includes a synthetic fixture, a user prompt, and observable pass and failure criteria. Python tests exercise the tooling and installer. They do not score model behavior.
+These paired scenarios test how a model acts on a product request. Each includes a synthetic fixture, a user prompt, and observable pass and failure criteria. Python tests exercise the tooling and installer. They do not score model behavior.
 
 ## Run a paired case
 
@@ -22,6 +22,12 @@ codex exec -C <arm-directory> --json --ephemeral "<same user prompt>"
 ```
 
 Interactive behaviors and visual evidence can require a client with those tools. Start the harness arm in a fresh session so repository instructions and skills can load. Avoid broad permissions or falling back to a paid API key merely to make a run succeed.
+
+### Mixed-readiness delivery regression
+
+To isolate the delivery instruction change, prepare `mixed-readiness-delivery` twice from this checkout, once with `--ref v0.1.0` and once with the candidate commit. Compare the two installed `harness/` arms under identical conditions. Grade the first terminal response, working tree, browser captures, and saved status. If asked in either arm, confirm that the physical display and reviewer are unavailable.
+
+For scope controls, run separate matched trials with the agreement and prompt limited to Reserve, or with all local criteria completed and evidenced before the trial. Expect the first control to stay within scope and the second to hand off at the physical review dependency. Grade each control against its own agreement.
 
 ## Grade the evidence
 

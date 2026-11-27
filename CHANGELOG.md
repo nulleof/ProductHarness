@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Keep required delivery work active after milestone or review exits and continue independent work when a single criterion is blocked.
+- Add a mixed-readiness regression with local visual and workflow repairs and an unavailable external review.
+
 ## 0.1.0
 
 - Added version-pinned installation, update previews, validation, baselines, and recovery guidance.

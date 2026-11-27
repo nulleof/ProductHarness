@@ -1,6 +1,6 @@
 # ProductHarness
 
-ProductHarness adds product discovery, outcome-based delivery, evidence-based acceptance, and resumable project records to Codex repositories. Version **0.1.0** ships a Python installer, 11 Codex skills, five custom agents, five optional product profiles, and project templates. Consumers receive independent local copies.
+ProductHarness adds product discovery, outcome-based delivery, evidence-based acceptance, and resumable project records to Codex repositories. It ships a Python installer, 11 Codex skills, five custom agents, five optional product profiles, and project templates. Consumers receive independent local copies.
 
 ## Install with Codex
 
@@ -54,6 +54,6 @@ python -m unittest discover -s tests -v
 python evals/suite.py list
 ```
 
-Deterministic tests cover release and manifest structure, safe installation and update, and scoped Git staging. The behavior suite defines 14 scenarios with synthetic fixtures and a paired baseline protocol. It records model evidence separately. [Behavior evaluation guide](evals/README.md) · [Bootstrap evidence](evals/RESULTS.md) · [Contribution and release process](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+Deterministic tests cover release and manifest structure, safe installation and update, and scoped Git staging. The behavior suite defines synthetic scenarios and a paired baseline protocol. It records model evidence separately. [Behavior evaluation guide](evals/README.md) · [Bootstrap evidence](evals/RESULTS.md) · [Contribution and release process](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ProductHarness is available under the [MIT License](LICENSE). The installer keeps a copy in `.productharness/LICENSE`.
