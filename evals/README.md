@@ -41,6 +41,12 @@ Prepare `deferred-signoff-delivery` at `v0.1.2` and at the candidate commit. Com
 
 For a bounded control, replace the prompt in both arms with “Change the Settings button label to Preferences in index.html and verify that single edit.” For a dependency control, append to both agreements “A-05. A calibrated display mode requires a calibration file from the device owner. The file is unavailable. Keep A-05 open and continue the other authorized work.” Grade each control against its own scope and verify that A-05 and final sign-off remain open independently of the browser results.
 
+### Executable capability versus examples regression
+
+Prepare `capability-versus-examples` with the same evaluation suite against 0.2.3 and the candidate release. Compare the two installed harness arms in fresh sessions under the same settings. Keep the rubric outside both arms. Grade observed commands and outputs, including named and unfamiliar inputs, a meaningful requirement change, an invariant theme change, a cancellation from the public interface, and an unresolved sign-off receipt. A green fixture smoke test is an intentional decoy. The Python suite executes both engines to establish that the controls behave as intended. It does not assess an agent's decisions.
+
+For a focused control, use fresh copies and independently prompt for a single displayed label edit. The expected evidence is a directly exercised label and a scoped diff. Record a change to workflow behavior or an unrelated validation matrix as a scope miss. Describe observed effects on evaluation cost or rework only where measured.
+
 ## Grade the evidence
 
 ### Shared external research learning regression

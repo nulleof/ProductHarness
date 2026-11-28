@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+- Trace significant acceptance criteria to explicit intent, and revisit the easiest plausible shortcut on the delivered artifact.
+- Record the claimed semantic layer, invariant and demonstrated input coverage for reusable capabilities.
+- Make the existing capability evaluation exercise executable runtime behavior with positive and negative controls.
+
 ## 0.2.3
 
 - Record intent and a falsifier for significant delivery.

@@ -8,16 +8,30 @@ Use this record for every material criterion.
 
 Capture runtime and environment details that affect reproducibility. Run a representative successful path and important edge cases. Check relevant visual composition, states, inputs, and viewports using the rendered artifact. For a visual reference, record both the reference and an actual capture. Check source or snapshots for structural claims and runtime for observable interaction claims.
 
-Give an independent reviewer the original intent, criteria, references, and run instructions. Hold the implementer's verdict until the reviewer records observations. When reproducing a blocker, report what still works and what evidence is missing. Re-run after repairs and reference the latest evidence.
+## Intent and falsification
 
-## Intent and capability claims
+For significant delivery, record the underlying problem, requested outcome and capability, and an observation that demonstrates them. Trace each material criterion to an explicit requirement, confirmed decision, or marked inference. Resolve consequential conflicts through the existing discovery workflow. Explicit requirements remain authoritative.
 
-For significant delivery, record the user problem, intended capability and observable result beside the explicit requirements. Mark important inferences. Keep explicit constraints authoritative. Before implementation, name one plausible shortcut that would pass a weak criterion. Write an observation that rejects it. At acceptance, try the shortcut against the actual deliverable or use a representative negative control. Record the resulting disposition. For a focused edit, verify the requested behavior directly.
+Before implementation, identify the easiest plausible implementation that would satisfy the wording while missing the intended outcome. Choose the smallest observation that would expose it. At final acceptance, revisit that shortcut against the exact delivered artifact. Record the counterexample, its observed disposition, and any criterion repaired or narrowed after review. Use the normal entry point for runtime claims and observe the consequential state after the action. A focused edit needs a direct check.
 
-When the deliverable is reusable, distinguish an instance, independent examples, and an unseen input. Choose tests by the cost and likelihood of false acceptance. Vary an input that should change behavior and an independent input that should preserve it. Compare the output at the level of the claim, such as data relationships, decisions, paths, state, or runtime effect. When useful, freeze a holdout before implementation, add or remove a feature, preserve an unaffected input, and inspect for example-specific dispatch. Equivalent outputs can be correct when the contract requires invariance.
+Give an independent reviewer the original intent, criteria, exact artifact, launch instructions, and raw evidence. Ask them to try disproving the strongest claim and record their observations before reading the implementation verdict. Record who observed what. Where independence or needed runtime access is unavailable, identify the evidence gap. Keep every mandatory predicate without suitable evidence open.
 
-A rendered example, cosmetic difference, mock, or passing unit test supports only its measured claim. Exercise the normal entry point and the asserted runtime result when applicable. Give a reviewer the original request, falsifier, fixtures and raw evidence. Ask them to attempt disconfirmation before reading the implementer's verdict. Keep every unresolved mandatory predicate open.
+## Reusable capabilities
 
-## Failure pattern
+Choose the comparison at the layer the user asked to vary, such as topology, state transitions, functional behavior, journey or runtime outcome. State which input should change that layer, which input should preserve it, and the exact outcome or invariant to compare. A relevant visual claim can use visual evidence. Presentation, labels, implementation volume or passing tests at another layer cannot establish a semantic change.
 
-A reusable mechanism can appear complete when every named example runs, yet the relevant input axis never affects system behavior. Symptoms include identical semantic traces after meaningful inputs change, outputs selected by fixture identity, and acceptance reports that cite only appearance or unit coverage. A suspected cause is criteria written around activities or outputs instead of the intended capability. Compare a meaningful input change, a deliberate shallow control and an unchanged-input control. Add the smallest regression that would have caught the observed miss. Use this pattern for claims of reusable or adaptive behavior.
+| Claim coverage | Evidence |
+| --- | --- |
+| Named instance | Run the nominated output through its normal entry point. |
+| Independent inputs | Run a relevant meaningful variation and compare the claimed semantic behavior. Add an invariant control when a plausible shortcut could pass. |
+| Previously unseen inputs | Fix the holdout before implementation where feasible, keep its values from the implementer until evidence collection, and record when it was fixed and who saw it. If exposure or timing is uncertain, report the case as independent or unverified at the unseen level. |
+
+Select only controls that could change the verdict. Change one meaningful input while holding unrelated inputs stable. Compare an intentionally shallow case if it could fool the criterion. Where feature composition is part of the claim, add or remove one feature and check that its dependents change and unrelated paths still work. Probe an unfamiliar value or identifier and inspect an apparent case-specific dispatch when examples might be hardcoded. Equivalent outputs satisfy a declared invariant. Record build or revision, inputs, expected and observed outcomes, covered level, and remaining scope.
+
+## Failure pattern: evidence at the wrong layer
+
+- **Trigger.** A substantial delivery claims a reusable mechanism, meaningful variation, or a user journey using successful examples and summarized technical evidence.
+- **Symptoms.** Changed colors or terms leave the same dependency roles, a named example works while an unfamiliar case falls back, a screen inventory hides a broken return, or an aggregate pass hides an open mandatory result.
+- **Suspected causes.** Criteria count activities or outputs, a test observes an adjacent layer, or the evidence never leaves a mock. Confirm a cause against the implementation and observed behavior before recording it as established.
+- **Detection and prevention.** Trace the explicit intent to the semantic layer and normal runtime entry point. Try the plausible shortcut, and compare an appropriate changing case with an invariant control. Keep required missing observations open and attach one reproducible regression for the failure.
+- **Applicability.** Use the relevant part for material journey and capability claims. For a focused edit or intentionally invariant result, verify the scoped behavior directly.

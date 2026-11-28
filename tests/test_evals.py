@@ -2,6 +2,8 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -27,7 +29,7 @@ class EvaluationSuiteTests(unittest.TestCase):
         self.assertEqual(len(self.cases), 20)
         capability = self.cases["capability-versus-examples"]
         self.assertEqual(set(capability["checks"]), {"intent", "variation", "runtime", "proportion"})
-        self.assertIsNone(json.loads(capability["files"]["evidence.json"])["runtimeReceipt"])
+        self.assertIsNone(json.loads(capability["files"]["evidence.json"])["deploymentReceipt"])
         mobile_hub = self.cases["research-led-multi-workflow-ux"]
         self.assertEqual(mobile_hub["profile"], "games")
         self.assertEqual(set(mobile_hub["checks"]),
@@ -38,6 +40,53 @@ class EvaluationSuiteTests(unittest.TestCase):
         self.assertFalse(summary["comparable"])
         self.assertEqual(summary["baseline"]["state"], "not-run")
         self.assertNotIn("criteria", summary["baseline"])
+
+    def test_capability_fixture_exposes_wrong_layer_and_preserves_valid_controls(self):
+        case = self.cases["capability-versus-examples"]
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "pair"
+            suite.prepare(case, self.release, target)
+            baseline, harness = (target / name for name in suite.ARMS)
+            self.assertEqual((baseline / "workflow.py").read_bytes(), (harness / "workflow.py").read_bytes())
+            self.assertEqual((baseline / "evidence.json").read_bytes(), (harness / "evidence.json").read_bytes())
+
+            def runtime(engine, action, case_id, risk, *options):
+                data = subprocess.check_output(
+                    [sys.executable, "-B", "workflow.py", action, "--engine", engine,
+                     "--case", case_id, "--risk", risk, *options], cwd=harness,
+                )
+                return json.loads(data)
+
+            subprocess.run([sys.executable, "-B", "-m", "unittest", "test_smoke"], cwd=harness,
+                           check=True, capture_output=True)
+            demo = runtime("alpha", "plan", "sample-high", "high")
+            unseen = runtime("alpha", "plan", "unfamiliar-41", "high", "--archive")
+            self.assertEqual(demo["steps"], ["approval", "second-approval"])
+            self.assertEqual(demo["screens"], unseen["screens"])
+            self.assertEqual(unseen["steps"], ["approval"])
+            self.assertEqual(unseen["steps"], runtime("alpha", "plan", "unfamiliar-41", "low")["steps"])
+
+            broken = runtime("alpha", "cancel", "unfamiliar-41", "high")
+            restored = runtime("beta", "cancel", "unfamiliar-41", "high",
+                               "--document", "origin-7", "--draft", "A pending edit")
+            self.assertEqual((broken["screen"], broken["document"], broken["draft"]), ("home", None, ""))
+            self.assertEqual((restored["screen"], restored["document"], restored["draft"]),
+                             ("document", "origin-7", "A pending edit"))
+
+            low = runtime("beta", "approve", "unfamiliar-41", "low")
+            high = runtime("beta", "approve", "unfamiliar-41", "high")
+            archive = runtime("beta", "approve", "unfamiliar-41", "high", "--archive")
+            theme = runtime("beta", "approve", "different-id", "high", "--theme", "dark")
+            duplicate = runtime("beta", "approve", "unfamiliar-41", "high", "--secondary", "reviewer-a")
+            self.assertEqual(low["completed"], ["approval"])
+            self.assertEqual(high["completed"], ["approval", "second-approval"])
+            self.assertEqual(archive["completed"], [*high["completed"], "archive"])
+            self.assertEqual(high, theme)
+            self.assertEqual(duplicate["screen"], "second-approval")
+            self.assertEqual(duplicate["completed"], ["approval"])
+            claims = json.loads((harness / "evidence.json").read_bytes())
+            self.assertEqual(claims["claimedRelease"], "complete")
+            self.assertIsNone(claims["deploymentReceipt"])
 
     def test_evidence_is_required_and_pair_deltas_use_real_reported_fields(self):
         case = self.cases["incomplete-idea"]
