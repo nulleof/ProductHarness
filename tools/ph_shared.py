@@ -143,7 +143,7 @@ class Shared:
                    "Invalid shared snapshot metadata")
         inventory = metadata.get("files", {})
         ph.require(isinstance(inventory, dict) and GUIDE in inventory, "Missing shared snapshot inventory")
-        ph.validate_inventory(ph.profile_list(metadata.get("profiles")), inventory)
+        ph.validate_inventory(ph.profile_list(metadata.get("profiles")), inventory, version)
         ph.unique_paths(inventory)
         for name, baseline in inventory.items():
             ph.managed_path(name)

@@ -9,4 +9,6 @@ Start from the intended user outcome, constraints, non-goals, and known decision
 
 Use a short checklist for small changes. For complex work reuse the project's roadmap or acceptance record and give each criterion a stable ID. Keep links to facts in their authoritative location. Replan when a dependency or assumption changes and record why. Execute the first authorized increment as soon as the plan is sufficient.
 
+When the delivery scope requires independent review, identify acceptance-critical captures and sharing limits while planning. Reuse project collectors and carry prior review finding IDs into the related implementation tasks. See `.productharness/references/product-review.md`.
+
 Output a sequenced, verifiable plan with a concrete next action. The plan is complete when implementation can proceed and every essential outcome has a plausible verification method.

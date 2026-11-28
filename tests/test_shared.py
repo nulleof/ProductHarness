@@ -114,6 +114,9 @@ class SharedTests(unittest.TestCase):
                 if path.is_file() and ".git" not in path.relative_to(root).parts}
 
     def test_research_learning_two_consumers_reload_and_rollback(self):
+        write(self.first, ".productharness/review.json", b'{"schema": 1, "profiles": ["cli"]}\n')
+        git(self.first, "add", "--", ".productharness/review.json")
+        git(self.first, "commit", "-qm", "test: save project-owned review preferences")
         write(self.home, ".codex/AGENTS.override.md", b"# Existing user guidance\n")
         self.setup_shared(self.first, self.second, flags=("--commit",))
         manifest = json.loads((self.first / ph.MANIFEST).read_bytes())
@@ -147,6 +150,13 @@ class SharedTests(unittest.TestCase):
             self.assertEqual(pinned["selected"], self.version)
             skill = Path(fresh["snapshot"]) / ".agents/skills/ph-product-discovery/SKILL.md"
             self.assertIn("Research relevant public", skill.read_text(encoding="utf-8"))
+            for selected in (fresh, pinned):
+                snapshot = Path(selected["snapshot"])
+                self.assertTrue(all((snapshot / path).is_file() for path in ph.REVIEW_FILES))
+                tool = snapshot / ".productharness/tools/product_review.py"
+                result = subprocess.run([sys.executable, str(tool), "classify", "onboarding"], check=True,
+                                        capture_output=True, encoding="utf-8")
+                self.assertEqual(json.loads(result.stdout), {"profile": "full"})
         self.shared_cli("rollback")
         self.assertEqual(self.status(self.second)["active"], self.version)
         self.assertEqual(self.status(self.second, "--pin", self.next_version)["selected"], self.next_version)

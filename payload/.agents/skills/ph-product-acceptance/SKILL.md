@@ -14,3 +14,5 @@ description: Independently verify a substantial delivered outcome against user i
 4. Classify findings as **Blocking**, **Significant but non-blocking**, **Optional improvement**, or **Unverified**. Keep criterion IDs, reproduction, expected versus observed behavior, and evidence. Fix blocking issues or return them to the implementer, then rerun affected journeys and regressions.
 
 Output an acceptance record with evidence and a readiness verdict limited to what it supports. Keep blocked or unverified criteria open. In Deliver mode, apply `$ph-autonomous-delivery` before handoff.
+
+This verification remains a technical and readiness gate. For milestones requiring a portable product review, use `.productharness/references/product-review.md` after the gate and record product acceptance through explicit authorized feedback.

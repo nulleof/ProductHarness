@@ -25,3 +25,16 @@ Deliver a local, versioned ProductHarness MVP that Codex users can adopt in new 
 ## Operating state
 
 The bootstrap targets local MVP adoption. On Windows with Python 3.12, 24 of 25 deterministic tests passed, including junction rejection. The symbolic-link fixture was skipped because Windows denied creation. GitHub Actions configuration covers Windows, macOS, and Linux for future CI execution. Client-specific entitlement, actual custom-agent loading, and behavior beyond the recorded model case need evidence in those environments. Release publication requires a separately authorized remote action.
+
+## Independent product review milestone
+
+ProductHarness 0.3.0 adds a portable independent review handoff to the existing delivery milestone. The managed exporter and validator use a versioned ZIP contract. Project adapters declare revision-stamped files from existing collectors. Technical validation and product review have separate dispositions. Feedback import retains original bytes, the reviewed baseline, owner authorization, and stable follow-up tasks in project-owned state.
+
+| Criterion | Technical evidence |
+| --- | --- |
+| Classify, export, and validate a portable package at the shipped revision | The [review regression suite](../tests/test_product_review.py) invokes the public CLI and checks profile selection, composed evidence, byte budgets, exact source and build identity, integrity, sharing exclusions, and blocked exports. |
+| Resume a second cycle without losing the baseline or weakening acceptance | The suite exercises stale and repeat imports, criterion protection, explicit owner approval, and matching prior and current captures. |
+| Deliver through existing release management | Standalone update and shared snapshot tests verify the added inventory and preservation of project-owned files. |
+| Reproduce the complete handoff | The [synthetic demonstration](../tests/fixtures/product_review_demo.py) runs a small CLI, exports and validates its observed success and failure, then imports fixture feedback and produces one follow-up task. Run `python tests/fixtures/product_review_demo.py dist/review-demo` with a new directory name. Artifacts remain under ignored paths. |
+
+Product review disposition for this upstream milestone is awaiting independent review. Deterministic checks and fixture feedback establish the mechanics. Independent product quality and automatic export behavior in a fresh Codex session remain unverified. Downstream project owners can adopt 0.3.0 through the documented update or sync flow. [Review and migration guide](../payload/.productharness/references/product-review.md)

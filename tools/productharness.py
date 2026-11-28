@@ -30,7 +30,17 @@ SLUG = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
 MANAGED_PATH = re.compile(
     rf"AGENTS\.md|\.agents/skills/ph-{SLUG}/SKILL\.md|\.codex/agents/ph-{SLUG}\.toml"
     rf"|\.productharness/LICENSE|\.productharness/(?:references|templates|profiles)/[A-Za-z][A-Za-z0-9_-]*\.md"
+    rf"|\.productharness/prompts/(?:EXPORT_PRODUCT_REVIEW|IMPORT_PRODUCT_REVIEW|"
+    rf"VALIDATE_PRODUCT_REVIEW|REVIEW_PROMPT)\.md"
+    rf"|\.productharness/tools/(?:product_review|review_contract)\.py"
 )
+REVIEW_FILES = {
+    ".productharness/references/product-review.md",
+    ".productharness/tools/product_review.py", ".productharness/tools/review_contract.py",
+    *(f".productharness/prompts/{name}.md" for name in (
+        "EXPORT_PRODUCT_REVIEW", "IMPORT_PRODUCT_REVIEW", "VALIDATE_PRODUCT_REVIEW", "REVIEW_PROMPT",
+    )),
+}
 GIT_ENV = {key: value for key, value in os.environ.items() if key.upper() not in {
     "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_NAMESPACE",
     "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
@@ -226,17 +236,20 @@ def read_release_archive(root, revision, expected_version=None):
             f"Requested release {expected_version}, found {version} at {revision}")
     profiles = profile_list(metadata.get("profiles"))
     require("general" in profiles, "Release must provide the general profile")
-    validate_inventory(profiles, files)
+    validate_inventory(profiles, files, version)
     unique_paths(files)
     return Release(version, revision, profiles, files)
 
 
-def validate_inventory(profiles, files):
+def validate_inventory(profiles, files, version):
     expected = {f".productharness/profiles/{profile}.md" for profile in profiles}
     found = {name for name in files if name.startswith(".productharness/profiles/")}
     require(found == expected, "Profile inventory differs from profile selection")
     require({"AGENTS.md", LICENSE, ".agents/skills/ph-task-router/SKILL.md"} <= files.keys(),
             "Missing core ProductHarness instructions or license")
+    needs_review = version_key(version) >= (0, 3, 0) or bool(REVIEW_FILES & files.keys())
+    require(not needs_review or REVIEW_FILES <= files.keys(),
+            "Incomplete product review tooling, prompts, or contract")
 
 
 def validate_payload_file(name, data):
@@ -258,6 +271,11 @@ def validate_payload_file(name, data):
                 for value in agent.values()) and agent["name"] == Path(name).stem
                 and agent["model_reasoning_effort"] in {"low", "medium", "high", "xhigh", "max"},
                 f"Invalid custom agent schema: {name}")
+    elif name.endswith(".py"):
+        try:
+            compile(content, name, "exec")
+        except SyntaxError as exc:
+            raise HarnessError(f"Invalid review tool syntax: {name}") from exc
 
 
 def target_path(root, name):
@@ -308,7 +326,7 @@ def installed_manifest(data):
         managed_path(name)
         require(isinstance(baseline, str) and re.fullmatch("[0-9a-f]{64}", baseline),
                 f"Invalid baseline hash for {name}")
-    validate_inventory(profiles, files)
+    validate_inventory(profiles, files, manifest["version"])
     unique_paths(files)
     require(manifest.get("components") == component_names(files), "Invalid manifest components")
     return manifest

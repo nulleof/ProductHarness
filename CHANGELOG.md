@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Export versioned product review ZIPs with bundled review instructions, evidence and provenance. Use a smaller technical package for internal changes.
+- Validate archive integrity and sharing policy, then import independent feedback into project-owned review and follow-up state.
+- Deliver the review tool and prompts through both standalone updates and shared snapshots.
+
 ## 0.2.4
 
 - Trace significant acceptance criteria to explicit intent, and revisit the easiest plausible shortcut on the delivered artifact.

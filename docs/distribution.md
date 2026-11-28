@@ -8,11 +8,13 @@ The upstream Git commit contains `release.json`, `LICENSE`, and the versioned `p
 
 | Ownership | Policy |
 | --- | --- |
-| Upstream-managed | Namespaced `.agents/skills/ph-*` and `.codex/agents/ph-*` files, managed references, templates, selected profiles, and the ProductHarness license copied to `.productharness/LICENSE`. The manifest records the exact inventory and SHA-256 baselines. |
+| Upstream-managed | Namespaced `.agents/skills/ph-*` and `.codex/agents/ph-*` files, managed references, templates, selected profiles, review tools and prompts, and the license copied to `.productharness/LICENSE`. The manifest records the exact inventory and SHA-256 baselines. |
 | Shared | `AGENTS.md` contains a single ProductHarness section framed by exact marker lines. Updates replace just that section and preserve existing bytes around it. Installation adds a line break before the section if existing text lacks a final newline. |
 | Project-owned | Other instructions, project configuration including `.codex/config.toml`, copied templates, Git ignore rules, and every project artifact outside the manifest. Put local requirements in these files or outside the managed section of `AGENTS.md`. |
 
-The manifest stores schema, upstream URL, release version, full commit, components, installed profiles, per-file baselines, and optional local commit authorization. Baselines normalize CRLF to LF. The shared section hash ignores its final line ending. Validate also checks the syntax of installed skills and custom agents. The manifest is an ownership and audit record that should be reviewed with the installation diff.
+The manifest stores schema, upstream URL, release version, full commit, components, installed profiles, per-file baselines, and optional local commit authorization. Baselines normalize CRLF to LF. The shared section hash ignores its final line ending. Validate also checks the syntax of installed skills, custom agents, and review tools. The manifest is an ownership and audit record that should be reviewed with the installation diff.
+
+Version 0.3.0 adds the review tool through the ordinary update procedure. The new files are namespaced and are subject to the existing destination-conflict checks. Project review configuration, review state, artifact ignore rules, and existing collectors are project-owned. [Product review adoption](../payload/.productharness/references/product-review.md)
 
 Use a distinct consumer Git repository root. The installer rejects symlinks, Windows reparse points, case collisions, and nested repositories on managed paths. Keep the target quiet during application. The installer serializes its own writes and checks files for changes as it applies the plan. These safeguards assume another process is not actively replacing ancestor paths during an update.
 

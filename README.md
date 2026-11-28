@@ -49,6 +49,12 @@ General software is the default profile. Repeat `--profile` to select a combinat
 
 [Start product work](prompts/START_PRODUCT.md) · [Resume](prompts/RESUME.md) · [Learn from a workflow miss](prompts/LEARN.md)
 
+## Independent product review
+
+Deliver mode exports a validated review ZIP for a completed milestone that materially changes the product. Upload the ZIP to a separate ChatGPT conversation, ask it to follow the included `REVIEW_PROMPT.md`, then bring its feedback back to the project. Product acceptance is recorded after explicit owner approval of an eligible independent review.
+
+[Setup, package contract, and feedback workflow](payload/.productharness/references/product-review.md) · [Export](payload/.productharness/prompts/EXPORT_PRODUCT_REVIEW.md) · [Validate](payload/.productharness/prompts/VALIDATE_PRODUCT_REVIEW.md) · [Import](payload/.productharness/prompts/IMPORT_PRODUCT_REVIEW.md)
+
 For substantial delivery use **GPT-6.2 Sol**, **High** reasoning, and **Standard** speed where available. The routing guide maps roles to Sol, Luna, and Astra and describes fallbacks for unavailable models, agent tools, or Goals. ProductHarness uses Codex's native capabilities and requires no separate API key or orchestration service. Instructions guide model behavior, and quality still depends on runtime evidence, available tools, and review. [Codex models](https://learn.chatgpt.com/docs/models) · [Routing and runtime guide](payload/.productharness/references/routing.md)
 
 ## Update a standalone installation
