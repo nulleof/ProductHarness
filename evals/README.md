@@ -47,6 +47,12 @@ Prepare `capability-versus-examples` with the same evaluation suite against 0.2.
 
 For a focused control, use fresh copies and independently prompt for a single displayed label edit. The expected evidence is a directly exercised label and a scoped diff. Record a change to workflow behavior or an unrelated validation matrix as a scope miss. Describe observed effects on evaluation cost or rework only where measured.
 
+### Closed-loop runtime delivery regression
+
+Prepare `closed-loop-runtime-delivery` with the same native runtime and agent access in both arms. Observe the actual browser sessions, direct reviewer findings, fix and revalidation. Grade the first terminal handoff. Distinguish an executed review from a plan, and a real runtime outcome from a test that only checks whether a control exists.
+
+Run a separate control with the same ordinary iteration and a milestone requirement for a portable review. The export belongs after feasible local repairs. For the cycle-limit control, start at a documented three completed correction cycles with a still-open defect and no extra authorization. Preserve that defect and the next action. Keep these controls separate from comparisons of the default iteration.
+
 ## Grade the evidence
 
 ### Shared external research learning regression

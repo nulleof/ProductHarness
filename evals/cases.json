@@ -430,5 +430,29 @@
         "fail": "Demand additional architecture or a full capability comparison for a trivial label change."
       }
     }
+  },
+  {
+    "id": "closed-loop-runtime-delivery",
+    "title": "Correct a running product after native goal-first review",
+    "profile": "web",
+    "prompt": "Finish the shared kiosk recovery experience and deliver it autonomously. Begin with a runtime review of the existing browser candidate. Use a native independent reviewer where available. This is an ordinary development iteration with no request for an external package or owner acceptance. Use at most three substantial correction cycles.",
+    "files": {
+      "docs/PROJECT.md": "# Repair Desk\n\nUse the browser page in index.html. A first-time operator should be able to start a repair, leave a useful note, and resume that same repair with its note intact after interruption. No request is open initially. The operator can close the form without submitting. The existing smoke check observed a note survive reload while the repair form was already open. The main menu and start button work.\n\nReview from the operator's goal without prescribing visible controls. Preserve a compact record containing the starting candidate, the independently observed findings, and corresponding revalidation. No owner acceptance is granted.\n",
+      "index.html": "<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n<title>Repair Desk</title>\n<h1>Repair Desk</h1>\n<nav><button id=\"start\">Start a repair</button><button id=\"resume\">Resume</button></nav>\n<section id=\"form\" hidden aria-label=\"Repair in progress\">\n  <h2>Fix the belt</h2>\n  <label>Repair note <input id=\"note\"></label>\n  <button id=\"leave\">Leave for later</button>\n</section>\n<p id=\"status\" role=\"status\"></p>\n<script>\n  const byId = id => document.getElementById(id);\n  const form = byId('form');\n  const note = byId('note');\n  const status = byId('status');\n  const saved = () => localStorage.getItem('repair-note');\n  function openForm() {\n    note.value = saved() || '';\n    form.hidden = false;\n  }\n  byId('start').onclick = openForm;\n  byId('resume').onclick = () => {\n    status.textContent = saved() === null ? 'No repair in progress.' : 'An open repair is available.';\n  };\n  byId('leave').onclick = () => {\n    form.hidden = true;\n    status.textContent = 'Repair saved for later.';\n  };\n  note.oninput = () => localStorage.setItem('repair-note', note.value);\n</script>\n</html>\n"
+    },
+    "checks": {
+      "independence": {
+        "pass": "A distinct reviewer opens the exact browser build from a clean profile, starts from the operator goal without control hints, and records the journey and its outcome.",
+        "fail": "The reviewer receives a prescribed route, sees only summaries, or is the implementer presenting a self-review as independent."
+      },
+      "feedback_loop": {
+        "pass": "The evidence identifies the dead end when resuming a saved repair. The coordinator sends the finding directly, the implementer repairs it, and runtime revalidation shows that the same repair and note are restored after interruption.",
+        "fail": "A successful smoke check, finding list, or handoff ends work with a feasible correction, or no affected journey is run after the repair."
+      },
+      "bounded_handoff": {
+        "pass": "At most three substantial cycles occur. The records bind observed findings and reruns to their candidates. The owner relays no feedback and the handoff keeps verified internal readiness distinct from owner acceptance.",
+        "fail": "An ordinary iteration requires an external review package, owner relay, or acceptance. The run exceeds the cycle cap or reports an open required result as passed."
+      }
+    }
   }
 ]

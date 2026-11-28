@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Keep substantial delivery in one native run through goal-first runtime review, direct corrections and revalidation, with up to three substantial correction cycles.
+- Retain compact, build-bound evidence during ordinary development. Prepare a portable review when the owner requests it or the milestone contract requires it.
+- Keep internal readiness, portable review and owner acceptance separate.
+
 ## 0.3.0
 
 - Export versioned product review ZIPs with bundled review instructions, evidence and provenance. Use a smaller technical package for internal changes.
