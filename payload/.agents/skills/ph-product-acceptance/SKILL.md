@@ -5,7 +5,7 @@ description: Independently verify a substantial delivered outcome against user i
 
 # Product Acceptance
 
-1. Start from the original request, confirmed decisions, scope, acceptance contract, and runnable artifact. Reproduce important claims before reading the implementer's conclusions.
+1. Start from the original request, confirmed decisions, scope, acceptance contract, and runnable artifact. Reproduce important claims before reading the implementer's conclusions. Attempt the strongest plausible false positive. For reusable capability claims, compare relevant independent inputs and invariants using the acceptance evidence guidance.
 2. Choose checks that would expose a failure of each criterion. Include the first-use and primary end-to-end journeys when relevant, with representative state, permissions, integrations, failure, and recovery. For UI, use actual renders and interactions at relevant viewports and compare approved references. For performance, record environment and meaningful measurements.
 
    Match interactive evidence to the criterion. Check continuity within one running journey under comparable conditions and operate required controls on the specified surface. Observe visible feedback before the action, at onset, and after it settles. Inspect the rendered composition in required states, including what interaction can uncover. For motion criteria, check each required element's visible change and intended movement in the full scene. Record the artifact, state, conditions, and observation in the acceptance row.

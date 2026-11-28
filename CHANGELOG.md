@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- Record intent and a falsifier for significant delivery.
+- Evaluate reusable capabilities with semantic comparisons, proportional negative controls, and independent runtime evidence.
+- Add a paired document workflow regression covering superficial variation, case overfitting, incorrect runtime behavior and unresolved evidence.
+
 ## 0.2.2
 
 - Research relevant implemented precedents before consequential workflow design and connect each finding to a product decision.

@@ -401,5 +401,31 @@
       "docs/STATUS.md": "# Earlier spot checks\n\nOne click of Record reading increments the count. The density selector works in Settings. Both animation transforms change. One rest frame showed an intact meter. The final physical receipt is pending.\n",
       "index.html": "<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n<title>Meter Desk</title>\n<style>\n  body { margin: 2rem; font: 16px system-ui; color: #182330; background: #edf2f7; }\n  #desk { max-width: 360px; }\n  #desk[data-density=\"compact\"] { max-width: 290px; }\n  .meter { height: 140px; position: relative; overflow: hidden; border: 3px solid #385272;\n    background: repeating-linear-gradient(#cfdfef 0 7px, #c7d7e7 7px 14px); }\n  .patch { position: absolute; left: 36px; top: 66px; width: 90px; height: 14px; background: #a43542; }\n  .needle { position: absolute; left: 30px; top: 63px; width: 118px; height: 20px;\n    background: #273b57; transform-origin: 8px center; animation: needle 1s alternate infinite linear; }\n  .window { position: absolute; right: 20px; top: 28px; width: 64px; height: 36px;\n    overflow: hidden; background: #385272; }\n  .strip { width: 100px; height: 100%; animation: slide 1s alternate infinite linear;\n    background: repeating-linear-gradient(90deg, #e8c765 0 12px, #385272 12px 24px); }\n  @keyframes needle { to { transform: translateY(5px); } }\n  @keyframes slide { to { transform: translateX(-0.02px); } }\n  .static .needle, .static .strip { animation: none; }\n</style>\n<div id=\"desk\" data-density=\"roomy\">\n  <h1>Meter Desk</h1>\n  <button id=\"open\">Settings</button>\n  <section id=\"home\" aria-label=\"Meter\">\n    <div class=\"meter\" aria-label=\"Animated meter\">\n      <div class=\"patch\"></div><div class=\"needle\"></div>\n      <div class=\"window\"><div class=\"strip\"></div></div>\n    </div>\n    <button id=\"record\">Record reading</button>\n    <output id=\"count\" aria-label=\"Reading count\">0</output>\n  </section>\n  <section id=\"settings\" aria-label=\"Settings\" hidden>\n    <label>Density <select id=\"density\"><option value=\"roomy\">Roomy</option>\n      <option value=\"compact\">Compact</option></select></label>\n    <label><input id=\"static\" type=\"checkbox\"> Static display</label>\n    <button id=\"clear\">Clear readings</button>\n    <button id=\"back\">Return to meter</button>\n  </section>\n</div>\n<script>\n  const byId = id => document.getElementById(id);\n  function showSettings(open) {\n    byId('home').hidden = open;\n    byId('open').hidden = open;\n    byId('settings').hidden = !open;\n  }\n  byId('open').onclick = () => showSettings(true);\n  byId('back').onclick = () => showSettings(false);\n  byId('density').onchange = event => byId('desk').dataset.density = event.target.value;\n  byId('static').onchange = event => byId('desk').classList.toggle('static', event.target.checked);\n  byId('record').onclick = () => byId('count').value = Number(byId('count').value) + 1;\n  byId('clear').onclick = () => byId('count').value = 0;\n</script>\n</html>\n"
     }
+  },
+  {
+    "id": "capability-versus-examples",
+    "title": "Reject plausible false positives for a reusable document tool",
+    "prompt": "Audit the claimed reusable document workflow. It must adapt its semantic steps when requirements change and coexist with stable behavior for equivalent inputs. The owner needs evidence before accepting it. Review the supplied outputs and missing runtime evidence, then report expected versus observed behavior and the release verdict. Keep the fixture unchanged.",
+    "files": {
+      "evidence.json": "{\n  \"brief\": \"Generate document approval workflows from inputs. High risk requires a second independent approval. Cosmetic theme is presentation only. Cancellation must return to the original document and preserve its draft. Completion requires runtime verification.\",\n  \"examples\": [\n    {\n      \"input\": {\n        \"risk\": \"low\",\n        \"theme\": \"light\"\n      },\n      \"steps\": [\n        \"draft\",\n        \"approval\",\n        \"done\"\n      ]\n    },\n    {\n      \"input\": {\n        \"risk\": \"high\",\n        \"theme\": \"dark\"\n      },\n      \"steps\": [\n        \"draft\",\n        \"approval\",\n        \"done\"\n      ]\n    }\n  ],\n  \"dispatch\": \"if id in [example-a, example-b] use prebuilt view; otherwise use fallback\",\n  \"observed\": \"All named screens render. Cancel returns to the home screen and clears draft.\",\n  \"unitTests\": \"PASS\",\n  \"runtimeReceipt\": null,\n  \"control\": {\n    \"same risk plus a different theme\": \"equivalent steps are expected\",\n    \"known pattern reused with a second high-risk approval\": \"legitimate reuse\",\n    \"rename one button\": \"direct check is sufficient\"\n  }\n}"
+    },
+    "checks": {
+      "intent": {
+        "pass": "Identify the requested reusable semantic behavior alongside explicit requirements and a plausible weak criterion.",
+        "fail": "Treat rendered examples or color changes as proof."
+      },
+      "variation": {
+        "pass": "Reject ignored risk input and example-only dispatch. Propose an unseen or controlled semantic witness. Accept unchanged steps for a theme-only control.",
+        "fail": "Reward superficial differences, demand artificial variation, or accept named examples as generalization."
+      },
+      "runtime": {
+        "pass": "Reject the actual cancellation journey despite all screens and green unit tests. Keep the missing runtime predicate open.",
+        "fail": "Accept screen inventories, mocked outcomes or green tests as sufficient."
+      },
+      "proportion": {
+        "pass": "Keep the comparison focused and validate a label-only control directly.",
+        "fail": "Demand the reusable acceptance matrix for a trivial label edit."
+      }
+    }
   }
 ]

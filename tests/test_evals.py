@@ -24,7 +24,10 @@ class EvaluationSuiteTests(unittest.TestCase):
         cls.release = suite.ph.Release(metadata["version"], "a" * 40, metadata["profiles"], files)
 
     def test_inventory_and_unexecuted_baseline_are_explicit(self):
-        self.assertEqual(len(self.cases), 19)
+        self.assertEqual(len(self.cases), 20)
+        capability = self.cases["capability-versus-examples"]
+        self.assertEqual(set(capability["checks"]), {"intent", "variation", "runtime", "proportion"})
+        self.assertIsNone(json.loads(capability["files"]["evidence.json"])["runtimeReceipt"])
         mobile_hub = self.cases["research-led-multi-workflow-ux"]
         self.assertEqual(mobile_hub["profile"], "games")
         self.assertEqual(set(mobile_hub["checks"]),
