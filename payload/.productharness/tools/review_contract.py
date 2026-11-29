@@ -16,11 +16,17 @@ DEFAULT_LIMIT = 64 * 1024 * 1024
 MAX_LIMIT = 2 * 1024**3
 MAX_ENTRIES = 2048
 METADATA_LIMIT = 4 * 1024 * 1024
-MANIFEST = "run-manifest.json"
+MANIFEST = "manifest.json"
+LEGACY_MANIFEST = "run-manifest.json"
 INDEX = "evidence-index.json"
 MATRIX = "ACCEPTANCE_MATRIX.json"
-CORE = {"START_HERE.md", "PRODUCT_STATUS.md", MANIFEST, INDEX, MATRIX}
-FULL = CORE | {"PRODUCT_CONTEXT.md", "DELTA.md", "ROADMAP.md", "REVIEW_PROMPT.md"}
+ARCHIVE_DOCS = {"PROJECT_STATE.md", "GDD.md", "ROADMAP.md", "ITERATION_REPORT.md",
+                "ACCEPTANCE.md", "DECISIONS.md", "OPEN_QUESTIONS.md", "PLAYTEST.md"}
+CORE = ARCHIVE_DOCS | {"START_HERE.md", MANIFEST, INDEX, MATRIX, "evidence/README.md",
+                       "references/README.md"}
+FULL = CORE | {"REVIEW_PROMPT.md"}
+LEGACY_CORE = {"START_HERE.md", "PRODUCT_STATUS.md", LEGACY_MANIFEST, INDEX, MATRIX}
+LEGACY_FULL = LEGACY_CORE | {"PRODUCT_CONTEXT.md", "DELTA.md", "ROADMAP.md", "REVIEW_PROMPT.md"}
 CATEGORIES = {
     "builds", "journeys", "screenshots", "recordings", "comparisons", "references", "traces", "technical",
 }
@@ -36,7 +42,9 @@ PRIVATE = re.compile(
     r"(?:^|[._-])(?:credentials?|secrets?|tokens?|passwords?|private|personal|"
     r"auth|config|id_rsa|id_ed25519)(?:$|[._-])", re.I,
 )
-DENIED = {"node_modules", "vendor", "site-packages", "packages", "cache", "venv", "src", "source"}
+DENIED = {"node_modules", "vendor", "site-packages", "packages", "cache", "caches", "venv", "src", "source",
+          "library", "temp", "obj"}
+TECHNICAL_STATUSES = {"implementation-in-progress", "blocked", "technically-validated"}
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".csv", ".tsv", ".log", ".xml", ".html", ".svg"}
 MEDIA_SUFFIXES = {
     ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".bmp",
@@ -147,7 +155,7 @@ def path_parts(name, *, local=False):
     require(isinstance(name, str) and 0 < len(name) <= 240, "Invalid relative path")
     parts = name.split("/")
     for part in parts:
-        allowed = part[1:] if local and part in {".productharness", ".gitignore"} else part
+        allowed = part[1:] if local and part.startswith(".") and part.casefold() != ".git" else part
         require(SEGMENT.fullmatch(allowed) and not part.endswith(".") and not re.fullmatch(
             r"CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]", part.split(".")[0], re.I,
         ), f"Unsafe relative path: {name!r}")
@@ -168,8 +176,28 @@ def evidence_path(name, *, allow_opaque=False, original=False):
     return suffix
 
 
+def archive_path(name):
+    return name if name.startswith("references/") else "evidence/" + name
+
+
+def logical_path(name):
+    if name.startswith("references/"):
+        return name
+    require(name.startswith("evidence/"), "Evidence needs an evidence or references directory")
+    return name.removeprefix("evidence/")
+
+
+def comparison_path(original, *, archive_first):
+    if archive_first:
+        logical = original.removeprefix("evidence/")
+        return archive_path("comparisons/baseline/" + logical)
+    return "comparisons/baseline/" + original
+
+
 def check_sharing_path(parts):
-    require(not any(part.lower() in DENIED or PRIVATE.search(part) for part in parts),
+    require(not any(part.lower() in DENIED or PRIVATE.search(part)
+                    or (part.startswith(".") and part not in {".productharness", ".gitignore"})
+                    for part in parts),
             f"Restricted sharing path: {'/'.join(parts)}")
 
 
@@ -184,14 +212,16 @@ def inspect_text(data, label):
     return decoded
 
 
-def unique_paths(names):
+def unique_paths(names, *, directories=(), local=False):
     known = {}
     files = set()
     parents = set()
-    for name in names:
-        parts = path_parts(name)
-        require(name not in files, f"Duplicate archive entry: {name}")
-        files.add(name)
+    seen = set()
+    for name, directory in [*((name, False) for name in names), *((name, True) for name in directories)]:
+        parts = path_parts(name, local=local)
+        require(name not in seen, f"Duplicate archive entry: {name}")
+        seen.add(name)
+        (parents if directory else files).add(name)
         for count in range(1, len(parts) + 1):
             prefix = "/".join(parts[:count])
             require(known.setdefault(prefix.casefold(), prefix) == prefix, f"Conflicting paths: {name}")
@@ -244,7 +274,7 @@ def criteria(rows, revision):
     return result
 
 
-def evidence(rows, *, allow_opaque, previous=False):
+def evidence(rows, *, allow_opaque, archive_first=False):
     result = records(rows, "evidence")
     for row in result.values():
         kind = row.get("type")
@@ -253,8 +283,9 @@ def evidence(rows, *, allow_opaque, previous=False):
                      "scenario_id", "limitations"}, {"path", "external_url"}, label="evidence")
         require(("path" in row) != ("external_url" in row), "Evidence needs one path or external dependency")
         if "path" in row:
-            evidence_path(row["path"], allow_opaque=allow_opaque, original=previous)
-            require(row["path"].split("/")[0] == kind, "Evidence type and directory disagree")
+            name = logical_path(row["path"]) if archive_first else row["path"]
+            evidence_path(name, allow_opaque=allow_opaque)
+            require(name.split("/")[0] == kind, "Evidence type and directory disagree")
         else:
             external_url(row["external_url"])
             require(row["limitations"], "External dependencies need access limitations")
@@ -278,7 +309,7 @@ def omissions(rows, known):
         string(row["reason"], "omission reason")
 
 
-def baseline(value, inventory, criterion_ids):
+def baseline(value, inventory, criterion_ids, *, archive_first=False):
     if value is None:
         return set()
     fields(value, {"package_id", "source_revision", "finding_ids", "evidence", "milestone_id"},
@@ -290,7 +321,8 @@ def baseline(value, inventory, criterion_ids):
     known = set(identifiers(value["finding_ids"], "baseline finding ID"))
     for item in sequence(value["evidence"], "baseline evidence"):
         fields(item, {"original_path", "path", "sha256", "finding_ids", "criterion_ids"}, label="baseline evidence")
-        require(item["path"] == "comparisons/baseline/" + string(item["original_path"], "baseline path")
+        original = string(item["original_path"], "baseline path")
+        require(item["path"] == comparison_path(original, archive_first=archive_first)
                 and item["path"] not in paths and item["path"] in inventory
                 and item["sha256"] == inventory[item["path"]]["sha256"], "Inconsistent baseline evidence")
         paths.add(item["path"])
@@ -298,7 +330,8 @@ def baseline(value, inventory, criterion_ids):
         criteria = set(identifiers(item["criterion_ids"], "baseline evidence criterion ID"))
         require((related or criteria) and related <= known and criteria <= criterion_ids,
                 "Unknown baseline evidence finding or criterion")
-    require(paths == {name for name in inventory if name.startswith("comparisons/baseline/")},
+    prefix = archive_path("comparisons/baseline/") if archive_first else "comparisons/baseline/"
+    require(paths == {name for name in inventory if name.startswith(prefix)},
             "Unmapped baseline evidence files")
     return known
 
@@ -322,16 +355,19 @@ def _validate_archive(archive, path, archive_hash, maximum):
     require(len(entries) <= MAX_ENTRIES, "Too many archive entries")
     unique_paths(entry.orig_filename for entry in entries)
     names = {entry.filename for entry in entries}
-    require(CORE <= names, "Missing required review documents")
+    archive_first = MANIFEST in names
+    manifest_name = MANIFEST if archive_first else LEGACY_MANIFEST
+    core, full = (CORE, FULL) if archive_first else (LEGACY_CORE, LEGACY_FULL)
+    require(core <= names, "Missing required review documents")
     require(all(not entry.is_dir() and entry.orig_filename == entry.filename
                 and stat.S_IFMT(entry.external_attr >> 16) in {0, stat.S_IFREG}
                 and not entry.flag_bits & 1 and entry.compress_type in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
                 for entry in entries), "Unsafe archive entry type, name, or compression")
     require(sum(entry.file_size for entry in entries) <= maximum, "Expanded archive exceeds the byte limit")
-    require(all(entry.file_size <= METADATA_LIMIT for entry in entries if entry.filename in FULL),
+    require(all(entry.file_size <= METADATA_LIMIT for entry in entries if entry.filename in full),
             "A core review document is too large")
-    raw = archive.read(MANIFEST)
-    manifest = parse(inspect_text(raw, MANIFEST).encode(), MANIFEST)
+    raw = archive.read(manifest_name)
+    manifest = parse(inspect_text(raw, manifest_name).encode(), manifest_name)
     fields(manifest, {"schema", "productharness_version", "project", "milestone", "source_revision",
                       "working_tree", "builds", "previous_baseline", "configuration", "inventory",
                       "exported_at", "evidence_count", "technical_status"}, label="run manifest")
@@ -343,7 +379,7 @@ def _validate_archive(archive, path, archive_hash, maximum):
         string(manifest[name]["name"], name)
     revision = match(REV, manifest["source_revision"], "source Git revision")
     require(manifest["working_tree"] == "clean-source", "Invalid working-tree status")
-    enum(manifest["technical_status"], {"implementation-in-progress", "technically-validated"}, "technical status")
+    enum(manifest["technical_status"], TECHNICAL_STATUSES, "technical status")
     try:
         timestamp = datetime.fromisoformat(string(manifest["exported_at"], "export timestamp"))
     except ValueError as exc:
@@ -360,19 +396,20 @@ def _validate_archive(archive, path, archive_hash, maximum):
             "Archive exceeds its declared byte limit")
     opaque = config["allow_opaque_builds"]
     require(type(opaque) is bool, "Invalid opaque-build policy")
-    required = FULL if config["profile"] == "full" else CORE
+    required = full if config["profile"] == "full" else core
     require(required <= names, "Missing required full review documents")
     inventory = manifest["inventory"]
-    require(isinstance(inventory, dict) and set(inventory) == names - {MANIFEST}, "Manifest inventory mismatch")
+    require(isinstance(inventory, dict) and set(inventory) == names - {manifest_name}, "Manifest inventory mismatch")
     for entry in entries:
         name = entry.filename
-        if name == MANIFEST:
+        if name == manifest_name:
             continue
         item = inventory[name]
         fields(item, {"size", "sha256"}, label="inventory entry")
         require(type(item["size"]) is int and item["size"] == entry.file_size, f"File size mismatch: {name}")
         digest = match(HASH, item["sha256"], "file checksum")
-        suffix = Path(name).suffix if name in required else evidence_path(name, allow_opaque=opaque, original=True)
+        logical = logical_path(name) if archive_first and name not in required else name
+        suffix = Path(name).suffix if name in required else evidence_path(logical, allow_opaque=opaque, original=True)
         with archive.open(entry) as data:
             if suffix in TEXT_SUFFIXES:
                 require(entry.file_size <= METADATA_LIMIT, f"Text evidence is too large: {name}")
@@ -390,13 +427,13 @@ def _validate_archive(archive, path, archive_hash, maximum):
     schema(matrix, "matrix")
     schema(index, "evidence index")
     rows = criteria(matrix["criteria"], revision)
-    indexed = evidence(index["evidence"], allow_opaque=opaque)
+    indexed = evidence(index["evidence"], allow_opaque=opaque, archive_first=archive_first)
     require(type(manifest["evidence_count"]) is int and manifest["evidence_count"] == len(indexed),
             "Evidence count mismatch")
     omissions(index["omissions"], rows.keys())
-    previous = baseline(manifest["previous_baseline"], inventory, rows.keys())
+    previous = baseline(manifest["previous_baseline"], inventory, rows.keys(), archive_first=archive_first)
     require(manifest["previous_baseline"] is not None or
-            not any(name.startswith("comparisons/baseline/") for name in inventory),
+            not any(name.startswith(comparison_path("", archive_first=archive_first)) for name in inventory),
             "Baseline evidence needs a baseline identity")
     builds = records(manifest["builds"], "build")
     for item in builds.values():

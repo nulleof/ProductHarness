@@ -133,19 +133,19 @@ class ProductReviewTests(unittest.TestCase):
         self.assertTrue(Path(result["manifest_checksum"]).is_file())
         self.assertTrue(Path(result["archive_checksum"]).is_file())
         with zipfile.ZipFile(result["archive"]) as archive:
-            self.assertEqual(set(archive.namelist()), contract.FULL | {"journeys/success.txt", "technical/empty.txt"})
+            self.assertEqual(set(archive.namelist()), contract.FULL | {"evidence/journeys/success.txt", "evidence/technical/empty.txt"})
         self.command("validate", result["archive"], "--archive-sha256", "x", failure="Detached archive sha256")
 
     def test_required_docs_unknown_schema_and_corrupt_evidence(self):
         result = self.export()
         for mutation, message in [
-            ({"DELTA.md": None}, "Missing required full"),
-            ({"journeys/success.txt": b"X" * 87}, "Checksum mismatch"),
+            ({"REVIEW_PROMPT.md": None}, "Missing required full"),
+            ({"evidence/journeys/success.txt": b"X" * 87}, "Checksum mismatch"),
         ]:
             with self.subTest(message=message):
                 if message.startswith("Checksum"):
                     with zipfile.ZipFile(result["archive"]) as archive:
-                        mutation["journeys/success.txt"] = b"X" * len(archive.read("journeys/success.txt"))
+                        mutation["evidence/journeys/success.txt"] = b"X" * len(archive.read("evidence/journeys/success.txt"))
                 path = self.rewrite(result["archive"], mutation)
                 self.command("validate", path, failure=message)
         with zipfile.ZipFile(result["archive"]) as archive:
@@ -178,9 +178,9 @@ class ProductReviewTests(unittest.TestCase):
             ("../outside.txt", "Unsafe relative path"),
             ("C:/outside.txt", "Unsafe relative path"),
             (backslash, "Unsafe relative path"),
-            ("technical/empty.txt", "Duplicate archive entry"),
-            ("Technical/device.txt", "Conflicting paths"),
-            ("technical", "both a file and a directory"),
+            ("evidence/technical/empty.txt", "Duplicate archive entry"),
+            ("evidence/Technical/device.txt", "Conflicting paths"),
+            ("evidence/technical", "both a file and a directory"),
             (symlink, "Unsafe archive entry type"),
         ]:
             with self.subTest(entry=entry):
@@ -252,6 +252,70 @@ class ProductReviewTests(unittest.TestCase):
         capture(self.root)
         self.assertEqual(self.export()["review_status"], "awaiting-independent-review")
 
+    def test_archive_round_trip_and_blocked_export(self):
+        write(self.root, "docs/GDD.md", b"# Durable design\n\nKeep the existing note workflow.\n")
+        git(self.root, "add", "--", "docs/GDD.md")
+        git(self.root, "commit", "-qm", "docs: record product direction")
+        self.request = capture(self.root)
+        self.request["documents"] = {"GDD.md": "docs/GDD.md"}
+        json_file(self.root, REQUEST, self.request)
+        report = self.export()
+        with zipfile.ZipFile(report["archive"]) as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+            self.assertIn(b"Keep the existing note workflow.", archive.read("GDD.md"))
+            self.assertEqual(set(archive.namelist()) - {"manifest.json"}, set(manifest["inventory"]))
+
+        task = b"# Approved fixture\n\nUse the exact image. ![Reference](references/example.png)\n"
+        image = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+        )
+        package = self.scratch / "approved.zip"
+        intake_manifest = {"schema": 1, "project_id": manifest["project"]["id"],
+                           "baseline_revision": manifest["source_revision"], "scope_paths": ["notes.py"]}
+        with zipfile.ZipFile(package, "w") as archive:
+            archive.writestr("manifest.json", contract.encode(intake_manifest))
+            archive.writestr("TASK.md", task)
+            archive.writestr("references/", b"")
+            archive.writestr("references/example.png", image)
+        flags = ("intake", package, "--target", self.root, "--inbox", f"{RUN}/inbox")
+        self.assertEqual(self.command(*flags, "--dry-run")["compatibility"], "exact")
+        self.assertFalse((self.root / RUN / "inbox").exists())
+        write(self.root, "extra.md", b"Concurrent changes outside the approved scope.\n")
+        git(self.root, "add", "--", "extra.md")
+        git(self.root, "commit", "-qm", "docs: make a compatible change")
+        receipt = self.command(*flags)
+        self.assertEqual(receipt["compatibility"], "compatible-scope")
+        self.assertEqual(receipt["baseline_revision"], manifest["source_revision"])
+        self.assertEqual(receipt["inventory"]["references/example.png"], contract.sha256(image))
+        destination = Path(receipt["directory"])
+        self.assertEqual((destination / "TASK.md").read_bytes(), task)
+        self.assertEqual((destination / "references/example.png").read_bytes(), image)
+        write(self.root, "notes.py", b"changed within scope\n")
+        self.command(*flags, "--dry-run", failure="conflicting scope paths against the approved task: notes.py")
+        git(self.root, "restore", "--", "notes.py")
+
+        standalone = self.scratch / "approved.md"
+        standalone.write_bytes(task.split(b" ![")[0] + b"\n")
+        md = self.command("intake", standalone, "--target", self.root, "--inbox", f"{RUN}/inbox",
+                          "--baseline", intake_manifest["baseline_revision"], "--project",
+                          intake_manifest["project_id"], "--scope", "notes.py")
+        self.assertEqual((Path(md["directory"]) / "TASK.md").read_bytes(), standalone.read_bytes())
+        with zipfile.ZipFile(package, "a") as archive:
+            archive.writestr("references/notes.txt", b"api_key=synthetic-credential-value")
+        self.command(*flags, "--dry-run", failure="Possible secret")
+
+        for status in ("implementation-in-progress", "blocked"):
+            self.request = capture(self.root)
+            self.request["technical_status"] = status
+            self.request["brief"]["blockers"] = ["The negative-control capture is unavailable."]
+            (self.root / RUN / "empty.txt").unlink()
+            json_file(self.root, REQUEST, self.request)
+            blocked = self.export()
+            checked = contract.validate_package(blocked["archive"])
+            self.assertEqual(checked["manifest"]["technical_status"], status)
+            self.assertEqual(checked["matrix"]["empty"]["verdict"], "UNVERIFIED")
+            self.assertTrue(any("Evidence empty" in row["reason"] for row in checked["omissions"]))
+
     def test_source_and_build_revision_provenance(self):
         self.request["source_revision"] = "0" * 40
         json_file(self.root, REQUEST, self.request)
@@ -315,11 +379,11 @@ class ProductReviewTests(unittest.TestCase):
         self.assertEqual(baseline["package_id"], package["package_id"])
         self.assertEqual(baseline["source_revision"], self.revision)
         by_path = {item["original_path"]: item for item in baseline["evidence"]}
-        self.assertEqual(by_path["technical/empty.txt"]["finding_ids"], ["recovery-hint"])
-        self.assertEqual(by_path["journeys/success.txt"]["criterion_ids"], ["save"])
+        self.assertEqual(by_path["evidence/technical/empty.txt"]["finding_ids"], ["recovery-hint"])
+        self.assertEqual(by_path["evidence/journeys/success.txt"]["criterion_ids"], ["save"])
         with zipfile.ZipFile(following["archive"]) as archive:
-            self.assertIn("comparisons/baseline/technical/empty.txt", archive.namelist())
-            self.assertIn(b"short note", archive.read("technical/empty.txt"))
+            self.assertIn("evidence/comparisons/baseline/technical/empty.txt", archive.namelist())
+            self.assertIn(b"short note", archive.read("evidence/technical/empty.txt"))
         self.import_review(value, "--fixture", failure="Stale feedback")
 
     def test_explicit_criterion_changes_and_invalid_feedback_identity(self):

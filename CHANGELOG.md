@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Restore local ZIP handoffs for implementation and product review. Accept an approved ZIP or Markdown task, check its Git baseline and affected paths, and preserve its original references.
+- Export current product records, the iteration delta and proportionate evidence from the committed revision, including partial and blocked iterations.
+- Preserve the independent review ledger, historical archive validation and explicit owner acceptance.
+
 ## 0.3.1
 
 - Keep substantial delivery in one native run through goal-first runtime review, direct corrections and revalidation, with up to three substantial correction cycles.

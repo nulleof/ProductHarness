@@ -19,7 +19,7 @@ Setup with no targets installs the user's shared release. Repeat `--target` for 
 
 ## Commands
 
-Version 0.3.0 adds product review tools and prompts to the pinned snapshot. Refresh the active release with `shared sync --ref <reviewed-full-commit>` and start a new conversation to select it. Use the review script from the selected snapshot and pass the consumer's Git root. Existing connected projects retain their review configuration and state. [Product review workflow](../payload/.productharness/references/product-review.md)
+Version 0.4.0 supports the manual Review Package and approved Implementation Package loop. Refresh the active release with `shared sync --ref <reviewed-full-commit>` and start a new conversation to select it. Use the review script from the selected snapshot and pass the consumer's Git root. Existing connected projects retain their review configuration and state. [Product review workflow](../payload/.productharness/references/product-review.md)
 
 | Scope | Skill | Example in English | Example in Russian |
 | --- | --- | --- | --- |

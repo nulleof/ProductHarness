@@ -38,3 +38,9 @@ ProductHarness 0.3.0 adds a portable independent review handoff to the existing 
 | Reproduce the complete handoff | The [synthetic demonstration](../tests/fixtures/product_review_demo.py) runs a small CLI, exports and validates its observed success and failure, then imports fixture feedback and produces one follow-up task. Run `python tests/fixtures/product_review_demo.py dist/review-demo` with a new directory name. Artifacts remain under ignored paths. |
 
 Product review disposition for this upstream milestone is awaiting independent review. Deterministic checks and fixture feedback establish the mechanics. Independent product quality and automatic export behavior in a fresh Codex session remain unverified. Downstream project owners can adopt 0.3.0 through the documented update or sync flow. [Review and migration guide](../payload/.productharness/references/product-review.md)
+
+## Archive-first restoration
+
+The original exporter was introduced in `a5af0fb23749f1b867db9fbc73e68b8c9254b11c`. The last mainline revision before the ProductBridge series was `4b350ef5c80535ee3d3e7e52f1dd10454fc59652`. It retained independent review receipts and added the same-run correction and revalidation guidance. Release 0.4.0 extends that implementation. The experimental stack is retained on the local `codex/archive-productbridge` branch at `b18a610b2b86d8db280045bfd452008b337d66f5`.
+
+Use the [manual package contract](../payload/.productharness/references/product-review.md) for intake and export. The deterministic round-trip covers committed context, byte-for-byte task and image staging, baseline compatibility, conflicting paths, secret exclusion, and partial and blocked review exports. It establishes local workflow mechanics. Owner product review proceeds separately in ChatGPT Chat.

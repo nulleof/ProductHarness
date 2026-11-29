@@ -15,4 +15,4 @@ description: Independently verify a substantial delivered outcome against user i
 
 Output an acceptance record with evidence and a readiness verdict limited to what it supports. Keep blocked or unverified criteria open. In Deliver mode, apply `$ph-autonomous-delivery` before handoff.
 
-This verification remains a technical and readiness gate. For milestones requiring a portable product review, use `.productharness/references/product-review.md` after the gate and record product acceptance through explicit authorized feedback.
+This verification remains a technical and readiness gate. After technical checks, use `.productharness/references/product-review.md` after the gate and record product acceptance through explicit authorized feedback.

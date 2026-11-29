@@ -32,7 +32,7 @@ MANAGED_PATH = re.compile(
     rf"|\.productharness/LICENSE|\.productharness/(?:references|templates|profiles)/[A-Za-z][A-Za-z0-9_-]*\.md"
     rf"|\.productharness/prompts/(?:EXPORT_PRODUCT_REVIEW|IMPORT_PRODUCT_REVIEW|"
     rf"VALIDATE_PRODUCT_REVIEW|REVIEW_PROMPT)\.md"
-    rf"|\.productharness/tools/(?:product_review|review_contract)\.py"
+    rf"|\.productharness/tools/(?:product_review|review_contract|implementation_package)\.py"
 )
 REVIEW_FILES = {
     ".productharness/references/product-review.md",
@@ -250,6 +250,8 @@ def validate_inventory(profiles, files, version):
     needs_review = version_key(version) >= (0, 3, 0) or bool(REVIEW_FILES & files.keys())
     require(not needs_review or REVIEW_FILES <= files.keys(),
             "Incomplete product review tooling, prompts, or contract")
+    require(version_key(version) < (0, 4, 0) or ".productharness/tools/implementation_package.py" in files,
+            "Missing implementation package intake")
 
 
 def validate_payload_file(name, data):

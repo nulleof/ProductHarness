@@ -51,7 +51,7 @@ General software is the default profile. Repeat `--profile` to select a combinat
 
 ## Independent product review
 
-Deliver mode exports a validated review ZIP for a completed milestone that materially changes the product. Upload the ZIP to a separate ChatGPT conversation, ask it to follow the included `REVIEW_PROMPT.md`, then bring its feedback back to the project. Product acceptance is recorded after explicit owner approval of an eligible independent review.
+Codex validates the baseline and scope of the owner's approved implementation ZIP or Markdown task, implements it, checks the result, updates project records, and commits locally with authorization. Codex exports a validated Review Package ZIP for each iteration, including partial and blocked work. The owner uploads the ZIP to ChatGPT Chat for independent product discovery and review. After explicit owner approval, the owner sends the next implementation package to Codex. Git is the source of truth.
 
 [Setup, package contract, and feedback workflow](payload/.productharness/references/product-review.md) · [Export](payload/.productharness/prompts/EXPORT_PRODUCT_REVIEW.md) · [Validate](payload/.productharness/prompts/VALIDATE_PRODUCT_REVIEW.md) · [Import](payload/.productharness/prompts/IMPORT_PRODUCT_REVIEW.md)
 

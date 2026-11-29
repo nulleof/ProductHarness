@@ -19,6 +19,7 @@ import zipfile
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
 import review_contract as contract
+import implementation_package
 from review_contract import (
     ReviewError, encode, enum, evidence, fields, identifiers, match, parse, require,
     schema, sequence, sha256, string, strings,
@@ -233,7 +234,8 @@ def request_for(root, path):
     request = read_object(root, path)
     fields(request, {"schema", "project", "milestone", "changes", "technical_status", "source_revision",
                      "criteria", "brief"},
-           {"adapters", "expected_evidence", "omissions", "previous_baseline"}, "export request")
+           {"adapters", "expected_evidence", "omissions", "previous_baseline", "documents",
+            "carry_baseline_evidence"}, "export request")
     schema(request, "export request")
     for name in ("project", "milestone"):
         fields(request[name], {"id", "name"}, label=name)
@@ -241,7 +243,8 @@ def request_for(root, path):
         string(request[name]["name"], name)
     if request.get("previous_baseline") is not None:
         match(contract.HASH, request["previous_baseline"], "previous baseline ID")
-    enum(request["technical_status"], {"implementation-in-progress", "technically-validated"}, "technical status")
+    require(type(request.get("carry_baseline_evidence", True)) is bool, "Invalid baseline evidence option")
+    enum(request["technical_status"], contract.TECHNICAL_STATUSES, "technical status")
     match(contract.REV, request["source_revision"], "request source revision")
     return request
 
@@ -307,11 +310,12 @@ def collect(root, request, config, rows, previous):
                 evidence([item], allow_opaque=config["allow_opaque_builds"])
                 require(set(item["finding_ids"]) <= previous, "Evidence refers to an unknown previous finding")
                 if "path" in item:
+                    require(contract.archive_path(item["path"]) not in contract.CORE, "Reserved package path")
                     files[item["path"]] = collect_file(root, entry["source_path"], item["path"], config)
             except (KeyError, OSError, ReviewError) as exc:
                 # Avoid leaking excluded names or OS paths into a transferable record.
                 reason = f"Evidence {key} is unavailable, excluded by sharing policy, or exceeds the file budget."
-                if needed:
+                if needed and request["technical_status"] == "technically-validated":
                     raise ReviewError(f"Critical evidence {key}: {exc}") from exc
                 add_omission(omissions, kind, related, reason)
                 continue
@@ -364,6 +368,11 @@ def baseline_for(root, state, milestone, request, config):
     findings = prior["review_findings"]
     baseline = {"package_id": baseline_id, "source_revision": prior["source_revision"], "evidence": [],
                 "milestone_id": anchor["milestone_id"], "finding_ids": sorted(row["id"] for row in findings)}
+    if not request.get("carry_baseline_evidence", True):
+        return baseline, {}, findings, [{
+            "type": "comparisons", "criterion_ids": [],
+            "reason": "Prior findings are retained in the report. This export selects current evidence.",
+        }]
     available, omissions = {}, []
     criterion_ids = {row["id"] for row in request["criteria"]}
     try:
@@ -381,10 +390,11 @@ def baseline_for(root, state, milestone, request, config):
             if original is None:
                 add_omission(omissions, "comparisons", related_criteria, f"Baseline evidence {ref} was external.")
                 continue
-            destination = "comparisons/baseline/" + original
+            destination = contract.comparison_path(original, archive_first=True)
             inventory = checked["manifest"]["inventory"][original]
             try:
-                contract.evidence_path(destination, allow_opaque=config["allow_opaque_builds"], original=True)
+                contract.evidence_path(contract.logical_path(destination),
+                                       allow_opaque=config["allow_opaque_builds"], original=True)
                 require(not excluded(config, original) and not excluded(config, destination),
                         "Baseline sharing exclusion")
                 require(inventory["size"] <= config["max_bytes"], "Baseline evidence exceeds the file budget")
@@ -415,7 +425,7 @@ def markdown(title, sections):
     return ("\n".join(lines) + "\n").encode()
 
 
-def package_docs(request, brief, profile, rows, omissions, previous, findings):
+def package_docs(request, brief, profile, rows, omissions, previous, findings, documents):
     project, milestone = request["project"], request["milestone"]
     baseline_note = ("Initial review baseline." if previous is None else
                      f"Package `{previous['package_id']}` at source `{previous['source_revision']}`.")
@@ -428,6 +438,8 @@ def package_docs(request, brief, profile, rows, omissions, previous, findings):
         ("Project and purpose", f"{project['name']}. {brief['purpose']}"),
         ("Current milestone", milestone["name"]),
         ("Review scope", brief["review_scope"]),
+        ("Review sequence", "Read PROJECT_STATE.md, GDD.md, ITERATION_REPORT.md and ACCEPTANCE.md. "
+         "Use OPEN_QUESTIONS.md to resume discovery and PLAYTEST.md for hands-on checks."),
     ]
     if profile == "full":
         start.extend([
@@ -441,44 +453,86 @@ def package_docs(request, brief, profile, rows, omissions, previous, findings):
         f"{item['type']} ({', '.join(item['criterion_ids']) or 'package'}) — {item['reason']}"
         for item in omissions
     )]))
-    documents = {
+    checks = [
+        f"{row['id']} — {row['verdict']} ({row['verification_method']}). {row['description']} "
+        f"Evidence: {', '.join(row['evidence_ids']) or 'none'}. "
+        f"Limits: {' '.join(row['limitations']) or 'None recorded.'}"
+        for row in rows.values()
+    ]
+    comparisons = [f"{item['path']} — {', '.join([*item['finding_ids'], *item['criterion_ids']])}"
+                   for item in (previous or {}).get("evidence", [])]
+    generated = {
         "START_HERE.md": markdown("Start here", start),
-        "PRODUCT_STATUS.md": markdown("Product status", [
-            ("Technical and product review status", [request["technical_status"], status]),
-            ("Implemented capabilities", brief["implemented"]),
-            ("Recorded verification", [
-                f"{row['id']} — {row['verdict']} ({row['verification_method']})" for row in rows.values()
-            ]),
+        "PROJECT_STATE.md": markdown("Iteration and review state", [
+            ("Project and milestone", f"{project['name']} · {milestone['name']}"),
+            ("Git source", f"`{request['source_revision']}`"),
+            ("Technical status", request["technical_status"]),
+            ("Product review status for this package", status),
             ("Known defects", brief["defects"]), ("Unresolved blockers", brief["blockers"]),
             ("Unverified claims", brief["unverified_claims"]), ("Remaining work", brief["remaining_work"]),
         ]),
+        "GDD.md": markdown("Product design context", [
+            ("Goals", brief.get("goals", [])), ("Audience and use cases", brief.get("audience_use_cases", [])),
+            ("Design pillars", brief.get("design_pillars", [])), ("Requirements", brief.get("requirements", [])),
+            ("Non-goals", brief.get("non_goals", [])),
+        ]),
+        "ITERATION_REPORT.md": markdown("Latest implementation delta", [
+            ("Scope", brief["review_scope"]), ("Implemented", brief["implemented"]),
+            ("Previous baseline", baseline_note), ("Previous findings", findings_text),
+            ("Implemented resolutions", brief.get("resolutions", [])),
+            ("New capabilities", brief.get("new_capabilities", [])), ("Regressions", brief.get("regressions", [])),
+            ("Unresolved findings", brief.get("unresolved_findings", [])),
+            ("Changed acceptance predicates", brief.get("criterion_changes", [])),
+            ("Available comparison files", comparisons),
+        ]),
+        "ACCEPTANCE.md": markdown("Acceptance", [
+            ("Technical evidence", checks),
+            ("Owner experiential acceptance", "This export carries evidence for review. "
+             "Record the owner's explicit milestone decision in the authoritative project record."),
+        ]),
+        "DECISIONS.md": markdown("Product decisions", [("Recorded decisions", brief.get("decisions", []))]),
+        "ROADMAP.md": markdown("Roadmap", [("Current direction", brief.get("roadmap", []))]),
+        "OPEN_QUESTIONS.md": markdown("Open questions", [
+            ("Recommended next product discussion", brief.get("decision_requested", "Review open work and blockers.")),
+            ("Questions and unverified claims", brief["unverified_claims"]), ("Blockers", brief["blockers"]),
+        ]),
+        "PLAYTEST.md": markdown("Playtest", [
+            ("Runtime access", brief.get("runtime_access", [])), ("Inspection order", brief.get("inspection_order", [])),
+            ("Evidence limitations", brief["package_limitations"]),
+        ]),
+        "evidence/README.md": b"# Evidence\n\nSee ../evidence-index.json for captures, verification and omissions.\n",
+        "references/README.md": b"# References\n\nSee ../evidence-index.json for the supplied reference files.\n",
     }
     if profile == "full":
-        comparisons = [f"{item['path']} — {', '.join([*item['finding_ids'], *item['criterion_ids']])}"
-                       for item in (previous or {}).get("evidence", [])]
-        documents.update({
-            "PRODUCT_CONTEXT.md": markdown("Product context", [
-                ("Goals", brief["goals"]), ("Audience and use cases", brief["audience_use_cases"]),
-                ("Design pillars", brief["design_pillars"]), ("Requirements", brief["requirements"]),
-                ("Non-goals", brief["non_goals"]), ("Product decisions", brief["decisions"]),
-                ("Acceptance criteria", [f"{row['id']} — {row['description']}" for row in rows.values()]),
-            ]),
-            "DELTA.md": markdown("Changes since independent review", [
-                ("Previous baseline", baseline_note), ("Previous findings", findings_text),
-                ("Implemented resolutions", brief["resolutions"]),
-                ("Before and after evidence", [*comparisons,
-                  "Use evidence-index.json to locate current captures associated with prior finding IDs."]),
-                ("New capabilities", brief["new_capabilities"]), ("Regressions", brief["regressions"]),
-                ("Unresolved findings", brief["unresolved_findings"]),
-                ("Changed acceptance predicates", brief["criterion_changes"]),
-            ]),
-            "ROADMAP.md": markdown("Roadmap", [("Current direction", brief["roadmap"])]),
-            "REVIEW_PROMPT.md": read_file(PROMPT),
-        })
-    return documents
+        generated["REVIEW_PROMPT.md"] = read_file(PROMPT)
+    for name, content in documents.items():
+        if name in {"PROJECT_STATE.md", "ITERATION_REPORT.md", "ACCEPTANCE.md", "OPEN_QUESTIONS.md"}:
+            generated[name] = content.rstrip() + b"\n\n---\n\n" + generated[name]
+        else:
+            generated[name] = content
+    return generated
 
 
-def select_evidence(rows, available, builds, omitted, dropped):
+def committed_documents(root, request, config):
+    documents = request.get("documents", {})
+    fields(documents, set(), contract.ARCHIVE_DOCS, "project documents")
+    result = {}
+    for name, source in documents.items():
+        contract.check_sharing_path(contract.path_parts(source, local=True))
+        require(source.endswith(".md") and not excluded(config, source) and not excluded(config, name),
+                f"Unshareable project document for {name}")
+        tree = git(root, "ls-tree", request["source_revision"], "--", f":(literal){source}")
+        require(tree.startswith((b"100644 blob ", b"100755 blob ")), f"Expected committed Markdown for {name}")
+        object_name = f"{request['source_revision']}:{source}"
+        require(int(git(root, "cat-file", "-s", object_name)) <= contract.METADATA_LIMIT,
+                f"Project document is too large: {name}")
+        data = git(root, "cat-file", "blob", object_name)
+        require(contract.inspect_text(data, name).strip(), f"Empty project document: {name}")
+        result[name] = data
+    return result
+
+
+def select_evidence(rows, available, builds, omitted, dropped, *, incomplete):
     """Close the dependency graph and avoid reporting a verdict without its evidence."""
     selected = {key: row for key, row in available.items() if key not in dropped}
     selected_builds = [row for row in builds.values() if row["evidence_id"] in selected]
@@ -496,7 +550,7 @@ def select_evidence(rows, available, builds, omitted, dropped):
         limitation = "Some declared evidence is unavailable in this package. Consult evidence-index.json."
         verdict = row["verdict"]
         if verdict == "PASS" or (not refs and verdict in {"FAIL", "PARTIAL"}):
-            require(verdict != "FAIL", f"Negative finding {key} needs preserved evidence")
+            require(verdict != "FAIL" or incomplete, f"Negative finding {key} needs preserved evidence")
             verdict = "PARTIAL" if refs else "UNVERIFIED"
         final[key] = {**row, "evidence_ids": refs, "verdict": verdict,
                       "limitations": [*row["limitations"], limitation]}
@@ -507,11 +561,14 @@ def select_evidence(rows, available, builds, omitted, dropped):
     return final, selected, selected_builds
 
 
-def envelope(request, config, profile, version, previous, findings, rows, collected, prior_files, stage):
+def envelope(request, config, profile, version, previous, findings, rows, collected, prior_files, stage, documents):
     available, evidence_files, builds, adapter_ids, critical, omissions = collected
     for row in rows.values():
         if row["verdict"] in {"FAIL", "PARTIAL"}:
             critical.update(row["evidence_ids"])
+    incomplete = request["technical_status"] != "technically-validated"
+    if incomplete:
+        critical.intersection_update(available)
     for key in list(critical):
         require(key in available, f"Required or negative evidence {key} is unavailable")
         build_id = available[key]["build_id"]
@@ -537,7 +594,8 @@ def envelope(request, config, profile, version, previous, findings, rows, collec
     archive_path = stage / "package.zip"
     while True:
         omitted = list(omissions)
-        criteria, selected, chosen_builds = select_evidence(rows, available, builds, omitted, dropped)
+        criteria, selected, chosen_builds = select_evidence(rows, available, builds, omitted, dropped,
+                                                           incomplete=incomplete)
         require(critical <= selected.keys(), "A required evidence dependency is missing")
         baseline = None if previous is None else {**previous, "evidence": [
             entry for name, (_, entry) in sorted(prior_files.items()) if name not in dropped
@@ -545,10 +603,13 @@ def envelope(request, config, profile, version, previous, findings, rows, collec
         for name in sorted(prior_files.keys() & dropped):
             add_omission(omitted, "comparisons", prior_files[name][1]["criterion_ids"],
                          f"Baseline evidence {name} omitted to fit the package byte budget.")
-        content = package_docs(request, brief, profile, criteria, omitted, baseline, findings)
+        content = package_docs(request, brief, profile, criteria, omitted, baseline, findings, documents)
         content[contract.MATRIX] = encode({"schema": 1, "criteria": list(criteria.values())})
-        content[contract.INDEX] = encode({"schema": 1, "evidence": list(selected.values()), "omissions": omitted})
-        captured = {row["path"]: evidence_files[row["path"]] for row in selected.values() if "path" in row}
+        indexed = [row | {"path": contract.archive_path(row["path"])} if "path" in row else row
+                   for row in selected.values()]
+        content[contract.INDEX] = encode({"schema": 1, "evidence": indexed, "omissions": omitted})
+        captured = {contract.archive_path(row["path"]): evidence_files[row["path"]]
+                    for row in selected.values() if "path" in row}
         captured.update({name: item[0] for name, item in prior_files.items() if name not in dropped})
         manifest = {
             "schema": 1, "productharness_version": version, "project": request["project"],
@@ -662,7 +723,7 @@ def export(root, args):
             with tempfile.TemporaryDirectory(prefix="review-", dir=destination) as scratch:
                 stage = Path(scratch)
                 archive, checked = envelope(request, config, profile, version, previous, findings, rows,
-                                            collected, prior_files, stage)
+                                            collected, prior_files, stage, committed_documents(root, request, config))
                 require(same_source(root, revision), "Source changed during export. Recapture and retry")
                 package_id = checked["package_id"]
                 publish = stage / "validated"
@@ -929,6 +990,14 @@ def parser():
     ingest.add_argument("--feedback", required=True, help="path to feedback JSON or Markdown with a JSON block")
     ingest.add_argument("--owner-authorized", action="store_true", help="record explicit owner approval of acceptance")
     ingest.add_argument("--fixture", action="store_true", help="allow a synthetic test review without acceptance")
+    implementation = commands.add_parser("intake", help="validate and stage an approved implementation ZIP or Markdown")
+    implementation.add_argument("package")
+    implementation.add_argument("--target", default=".", help="project Git root")
+    implementation.add_argument("--baseline", help="full baseline commit for a standalone Markdown task")
+    implementation.add_argument("--project", help="project ID for a standalone Markdown task")
+    implementation.add_argument("--scope", action="append", help="affected relative file or directory for Markdown")
+    implementation.add_argument("--inbox", default=implementation_package.INBOX, help="project-relative Git-ignored directory")
+    implementation.add_argument("--dry-run", action="store_true", help="validate without staging any files")
     validate = commands.add_parser("validate", help="check a portable archive without extracting it")
     validate.add_argument("archive")
     validate.add_argument("--max-bytes", type=int, default=contract.DEFAULT_LIMIT)
@@ -944,11 +1013,15 @@ def main(argv=None):
             result = {"profile": classify(args.changes, args.owner_override)}
         elif args.command == "validate":
             result = verify(args)
+        elif args.command == "intake":
+            result = implementation_package.intake(repo_root(args.target), args, git=git,
+                                                   current_revision=current_revision, load_state=load_state,
+                                                   output_directory=output_directory, read_file=read_file)
         else:
             root = repo_root(args.target)
             result = (export if args.command == "export" else import_feedback)(root, args)
         print(encode(result).decode(), end="")
-    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+    except (OSError, ValueError, RuntimeError, EOFError, zipfile.BadZipFile) as exc:
         print(f"ProductHarness review: {exc}", file=sys.stderr)
         return 1
     return 0
